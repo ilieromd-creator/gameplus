@@ -1,0 +1,67 @@
+{% for m in user_matches %}
+  {% set is_solo = (m.tournament.type == 'solo') if m.tournament else False %}
+  {% set is_winner = (is_solo and m.winner_user_id == profile_user.id) or (not is_solo and m.winner_id in teams|map(attribute='id')|list) %}
+  {% set status_class = 'win' if (m.status == 'finished' and is_winner) else ('loss' if m.status == 'finished' else ('live' if m.status == 'live' else 'pending')) %}
+
+  <div class="match-history-row {{ status_class }}">
+    <div class="match-players">
+      <div class="match-player">
+        <div class="match-avatar">
+          {% if profile_user.avatar_file and profile_user.avatar_file != 'default_user.png' %}
+            <img src="{{ url_for('static', filename='profile_pics/' + profile_user.avatar_file) }}" style="width:100%; height:100%; object-fit:cover;">
+          {% else %}
+            {{ profile_user.username[0].upper() }}
+          {% endif %}
+        </div>
+        <div style="font-size: 13px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ profile_user.username }}</div>
+      </div>
+
+      <div class="match-score-center">
+        {% if m.status == 'finished' %}
+          {% set p_score = m.score1 if (is_solo and m.user1_id == profile_user.id) or (not is_solo and m.team1_id in teams|map(attribute='id')|list) else m.score2 %}
+          {% set opp_score = m.score2 if (is_solo and m.user1_id == profile_user.id) or (not is_solo and m.team1_id in teams|map(attribute='id')|list) else m.score1 %}
+          <div class="match-score-text {{ status_class }}">{{ p_score }} - {{ opp_score }}</div>
+          <div style="font-size: 10px; font-weight: 800; text-transform: uppercase; color: {% if is_winner %}#00ff66{% else %}#ff0033{% endif %};">
+            {% if is_winner %}VICTORY{% else %}DEFEAT{% endif %}
+          </div>
+        {% elif m.status == 'live' %}
+          <div style="font-size: 12px; font-weight: 900; color: #ffaa00; text-transform: uppercase; animation: pulse 1s infinite alternate;">LIVE</div>
+        {% else %}
+          <div style="font-size: 12px; font-weight: 700; color: #00e5ff; text-transform: uppercase;">Așteptare</div>
+        {% endif %}
+        <div style="font-size: 9px; font-weight: 800; color: #666; text-transform: uppercase; margin-top: 4px;">{{ m.tournament.name if m.tournament else '' }}</div>
+      </div>
+
+      <div class="match-player match-player-right">
+        <div class="match-avatar">
+          {% if is_solo %}
+            {% set opp = m.user2 if m.user1_id == profile_user.id else m.user1 %}
+            {% if opp %}
+              {% if opp.avatar_file and opp.avatar_file != 'default_user.png' %}
+                <img src="{{ url_for('static', filename='profile_pics/' + opp.avatar_file) }}" style="width:100%; height:100%; object-fit:cover;">
+              {% else %}
+                {{ opp.username[0].upper() }}
+              {% endif %}
+            {% else %}
+              ?
+            {% endif %}
+          {% else %}
+            {% set opp_team = m.team2 if m.team1_id in teams|map(attribute='id')|list else m.team1 %}
+            {% if opp_team %}
+              {{ opp_team.name[0].upper() }}
+            {% else %}
+              ?
+            {% endif %}
+          {% endif %}
+        </div>
+        <div style="font-size: 13px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+          {% if is_solo %}
+            {{ opp.username if opp else 'TBD' }}
+          {% else %}
+            {{ opp_team.name if opp_team else 'TBD' }}
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+{% endfor %}

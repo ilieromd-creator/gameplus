@@ -1,0 +1,587 @@
+{% extends 'base.html' %}
+{% block title %}Înregistrare - GamePlus{% endblock %}
+{% block content %}
+
+<style>
+  .reg-step { display: none; animation: stepIn 0.4s ease; }
+  .reg-step.active { display: block; }
+  @keyframes stepIn {
+    from { opacity: 0; transform: translateX(30px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+  @keyframes stepOut {
+    from { opacity: 1; transform: translateX(0); }
+    to   { opacity: 0; transform: translateX(-30px); }
+  }
+  .reg-input {
+    width: 100%; padding: 14px 16px 14px 45px;
+    background: rgba(0,0,0,0.5);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: white; border-radius: 12px; font-size: 14px;
+    outline: none; transition: all 0.3s; box-sizing: border-box;
+  }
+  .reg-input:focus {
+    border-color: var(--cyan);
+    box-shadow: 0 0 15px rgba(0,229,255,0.2);
+  }
+  .reg-input::placeholder { color: rgba(255,255,255,0.3); }
+  .reg-label {
+    display: block; font-size: 11px; font-weight: 800;
+    color: var(--text2); text-transform: uppercase;
+    letter-spacing: 1px; margin-bottom: 8px;
+  }
+  .reg-group { margin-bottom: 20px; position: relative; }
+  .reg-icon {
+    position: absolute; left: 16px; top: 50%;
+    transform: translateY(-50%); color: var(--text3);
+    pointer-events: none; z-index: 1;
+  }
+  .game-card {
+    padding: 12px 8px; background: rgba(0,0,0,0.5);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px; text-align: center;
+    cursor: pointer; transition: all 0.2s;
+    user-select: none;
+  }
+  .game-card:hover { border-color: rgba(255,255,255,0.3); }
+  .game-card.selected {
+    border-color: var(--cyan);
+    background: rgba(0,229,255,0.1);
+    box-shadow: 0 0 15px rgba(0,229,255,0.15);
+  }
+  .platform-card {
+    flex: 1; padding: 16px; background: rgba(0,0,0,0.5);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px; text-align: center;
+    cursor: pointer; transition: all 0.2s; user-select: none;
+  }
+  .platform-card.selected {
+    border-color: var(--cyan);
+    background: rgba(0,229,255,0.1);
+    box-shadow: 0 0 15px rgba(0,229,255,0.15);
+  }
+  .step-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: rgba(255,255,255,0.15);
+    transition: all 0.3s;
+  }
+  .step-dot.active { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+  .step-dot.done { background: #10b981; }
+  .btn-next {
+    width: 100%; background: linear-gradient(135deg, #00e5ff, #0077ff);
+    color: white; border: none; padding: 15px;
+    border-radius: 12px; font-size: 15px; font-weight: 800;
+    cursor: pointer; text-transform: uppercase; letter-spacing: 1px;
+    box-shadow: 0 10px 25px rgba(0,229,255,0.3);
+    transition: transform 0.2s, box-shadow 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn-next:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 15px 35px rgba(0,229,255,0.5);
+  }
+  .btn-back {
+    width: 100%; background: rgba(255,255,255,0.05);
+    color: var(--text2); border: 1px solid rgba(255,255,255,0.1);
+    padding: 15px; border-radius: 12px; font-size: 14px;
+    font-weight: 700; cursor: pointer; text-transform: uppercase;
+    transition: all 0.2s;
+  }
+  .btn-back:hover { background: rgba(255,255,255,0.1); color: white; }
+  
+  /* Success animation */
+  @keyframes successPop {
+    0% { transform: scale(0.5); opacity: 0; }
+    60% { transform: scale(1.1); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  @keyframes confettiFall {
+    0% { transform: translateY(-10px) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(80px) rotate(360deg); opacity: 0; }
+  }
+</style>
+
+<div style="min-height: 90vh; display: flex; align-items: center; justify-content: center; padding: 40px 20px; position: relative;">
+  <!-- Background orbs -->
+  <div style="position: absolute; top: 10%; right: 15%; width: 500px; height: 500px; background: #7c3aed; filter: blur(160px); opacity: 0.08; z-index: 0; pointer-events: none; border-radius: 50%;"></div>
+  <div style="position: absolute; bottom: 10%; left: 15%; width: 500px; height: 500px; background: var(--cyan); filter: blur(160px); opacity: 0.08; z-index: 0; pointer-events: none; border-radius: 50%;"></div>
+
+  <div style="width: 100%; max-width: 520px; position: relative; z-index: 1;">
+    
+    <!-- Card -->
+    <div style="background: rgba(8,8,18,0.85); border: 1px solid rgba(255,255,255,0.07); border-radius: 28px; padding: 44px 40px; box-shadow: 0 30px 70px rgba(0,0,0,0.6), inset 0 0 0 1px rgba(0,229,255,0.08); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); overflow: hidden; position: relative;">
+      
+      <!-- Top glow line -->
+      <div style="position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--cyan), var(--purple), transparent); opacity: 0.6;"></div>
+
+      <!-- Header -->
+      <div style="text-align: center; margin-bottom: 32px;">
+        <div style="display: inline-flex; align-items: center; gap: 10px; background: rgba(0,229,255,0.08); border: 1px solid rgba(0,229,255,0.15); border-radius: 50px; padding: 6px 16px; margin-bottom: 16px;">
+          <i class="fa-solid fa-gamepad" style="color: var(--cyan); font-size: 12px;"></i>
+          <span style="font-size: 11px; font-weight: 800; color: var(--cyan); text-transform: uppercase; letter-spacing: 1px;">GamePlus Esports</span>
+        </div>
+        <h1 id="stepTitle" style="font-size: 26px; font-weight: 900; color: white; margin: 0 0 6px; letter-spacing: -0.5px;">Creează-ți Contul</h1>
+        <p id="stepSubtitle" style="color: var(--text3); font-size: 13px; margin: 0;">Alătură-te celei mai mari comunități de Esports.</p>
+      </div>
+
+      <!-- Step Progress -->
+      <div style="display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 32px;">
+        <div class="step-dot active" id="dot1"></div>
+        <div style="flex: 1; max-width: 40px; height: 2px; background: rgba(255,255,255,0.1); border-radius: 1px;" id="line1">
+          <div style="height: 100%; width: 0%; background: var(--cyan); border-radius: 1px; transition: width 0.4s ease;" id="line1-fill"></div>
+        </div>
+        <div class="step-dot" id="dot2"></div>
+        <div style="flex: 1; max-width: 40px; height: 2px; background: rgba(255,255,255,0.1); border-radius: 1px;" id="line2">
+          <div style="height: 100%; width: 0%; background: var(--cyan); border-radius: 1px; transition: width 0.4s ease;" id="line2-fill"></div>
+        </div>
+        <div class="step-dot" id="dot3"></div>
+      </div>
+      <div style="display: flex; justify-content: space-between; margin-top: -24px; margin-bottom: 28px;">
+        <span id="stepLabel1" style="font-size: 10px; font-weight: 800; color: var(--cyan); text-transform: uppercase; letter-spacing: 0.5px;">Cont</span>
+        <span id="stepLabel2" style="font-size: 10px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px;">Profil</span>
+        <span id="stepLabel3" style="font-size: 10px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px;">Socials</span>
+      </div>
+
+      <!-- FORM -->
+      <form method="POST" action="{{ url_for('auth.register') }}" id="registerForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <!-- hidden fields for step 2 & 3 -->
+        <input type="hidden" name="country" id="h_country" value="MD">
+        <input type="hidden" name="favorite_game" id="h_favorite_game" value="">
+        <input type="hidden" name="console" id="h_console" value="PC">
+        <input type="hidden" name="bio" id="h_bio" value="">
+        <input type="hidden" name="discord" id="h_discord" value="">
+        <input type="hidden" name="steam" id="h_steam" value="">
+        <input type="hidden" name="instagram" id="h_instagram" value="">
+        <input type="hidden" name="tiktok" id="h_tiktok" value="">
+
+        <!-- ═══ STEP 1: Account ═══ -->
+        <div class="reg-step active" id="step1">
+          
+          <!-- Username -->
+          <div class="reg-group">
+            <label class="reg-label">Username <span style="color:var(--cyan)">*</span></label>
+            <div style="position:relative;">
+              <div class="reg-icon"><i class="fa-solid fa-user"></i></div>
+              <input id="username" name="username" type="text" class="reg-input"
+                     placeholder="Alege un username unic" required minlength="3" maxlength="80" autocomplete="username">
+              <div id="userCheckIcon" style="position:absolute; right:14px; top:50%; transform:translateY(-50%); font-size:16px;"></div>
+            </div>
+            <small id="usernameStatus" style="font-size:11px; margin-top:5px; display:block; font-weight:700;"></small>
+          </div>
+
+          <!-- Email -->
+          <div class="reg-group">
+            <label class="reg-label">Email <span style="color:var(--cyan)">*</span></label>
+            <div style="position:relative;">
+              <div class="reg-icon"><i class="fa-solid fa-envelope"></i></div>
+              <input id="email" name="email" type="email" class="reg-input"
+                     placeholder="Adresa ta de email" required autocomplete="email">
+              <div id="emailCheckIcon" style="position:absolute; right:14px; top:50%; transform:translateY(-50%); font-size:16px;"></div>
+            </div>
+            <small id="emailStatus" style="font-size:11px; margin-top:5px; display:block; font-weight:700;"></small>
+          </div>
+
+          <!-- Password -->
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:20px;">
+            <div>
+              <label class="reg-label">Parolă <span style="color:var(--cyan)">*</span></label>
+              <div style="position:relative;">
+                <div class="reg-icon"><i class="fa-solid fa-lock"></i></div>
+                <input id="password" name="password" type="password" class="reg-input"
+                       placeholder="Min. 6 caractere" required minlength="6" autocomplete="new-password">
+              </div>
+              <div style="height:3px; background:rgba(255,255,255,0.08); border-radius:2px; margin-top:7px; overflow:hidden;">
+                <div id="strengthBar" style="height:100%; width:0%; border-radius:2px; transition:all 0.3s;"></div>
+              </div>
+              <small id="strengthText" style="font-size:10px; color:var(--text3); text-transform:uppercase; font-weight:700; margin-top:3px; display:block;"></small>
+            </div>
+            <div>
+              <label class="reg-label">Confirmare <span style="color:var(--cyan)">*</span></label>
+              <div style="position:relative;">
+                <div class="reg-icon"><i class="fa-solid fa-check-double"></i></div>
+                <input id="confirm" name="confirm" type="password" class="reg-input"
+                       placeholder="Repetă parola" required autocomplete="new-password">
+              </div>
+              <small id="confirmStatus" style="font-size:11px; margin-top:5px; display:block; font-weight:700;"></small>
+            </div>
+          </div>
+
+          <button type="button" class="btn-next" onclick="goToStep2()">
+            Continuă <i class="fa-solid fa-arrow-right"></i>
+          </button>
+
+          <div style="display:flex; align-items:center; justify-content:center; margin:20px 0; position:relative;">
+            <div style="position:absolute; left:0; right:0; height:1px; background:rgba(255,255,255,0.08);"></div>
+            <span style="background:rgba(8,8,18,1); padding:0 14px; color:var(--text3); font-size:11px; text-transform:uppercase; letter-spacing:1px; position:relative; z-index:1;">Sau</span>
+          </div>
+
+          <a href="{{ url_for('auth.discord_login') }}" style="width:100%; background:rgba(88,101,242,0.08); border:1px solid rgba(88,101,242,0.25); color:#7289DA; padding:14px; border-radius:12px; font-size:14px; font-weight:800; text-transform:uppercase; text-decoration:none; display:flex; justify-content:center; align-items:center; gap:10px; transition:all 0.2s; box-sizing:border-box;" onmouseover="this.style.background='rgba(88,101,242,0.18)'" onmouseout="this.style.background='rgba(88,101,242,0.08)'">
+            <i class="fa-brands fa-discord" style="font-size:18px;"></i> Înregistrare cu Discord
+          </a>
+          
+          <p style="text-align:center; color:var(--text3); font-size:13px; margin-top:20px; margin-bottom:0;">
+            Ai deja cont? 
+            <a href="{{ url_for('auth.login') }}" style="color:var(--cyan); font-weight:800; text-decoration:none;">Intră în cont</a>
+          </p>
+        </div>
+
+        <!-- ═══ STEP 2: Profile ═══ -->
+        <div class="reg-step" id="step2">
+          
+          <!-- Country + Game -->
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:20px;">
+            <div>
+              <label class="reg-label">Țara</label>
+              <div style="position:relative;">
+                <div class="reg-icon"><i class="fa-solid fa-globe"></i></div>
+                <select id="s_country" class="reg-input" style="padding-left:45px; appearance:none; cursor:pointer;" onchange="document.getElementById('h_country').value=this.value">
+                  <option value="MD" style="background:#111">🇲🇩 Moldova</option>
+                  <option value="RO" style="background:#111">🇷🇴 România</option>
+                  <option value="UA" style="background:#111">🇺🇦 Ucraina</option>
+                  <option value="PL" style="background:#111">🇵🇱 Polonia</option>
+                  <option value="DE" style="background:#111">🇩🇪 Germania</option>
+                  <option value="GB" style="background:#111">🇬🇧 Marea Britanie</option>
+                  <option value="US" style="background:#111">🇺🇸 SUA</option>
+                  <option value="FR" style="background:#111">🇫🇷 Franța</option>
+                  <option value="INT" style="background:#111">🌍 Internațional</option>
+                </select>
+                <div style="position:absolute; right:14px; top:50%; transform:translateY(-50%); color:var(--text3); pointer-events:none;"><i class="fa-solid fa-chevron-down" style="font-size:12px;"></i></div>
+              </div>
+            </div>
+            <div>
+              <label class="reg-label">Platformă</label>
+              <div style="display:flex; gap:8px; margin-top:2px;">
+                <div class="platform-card selected" id="pc-card" onclick="selectPlatform('PC', this)">
+                  <i class="fa-solid fa-desktop" style="font-size:18px; display:block; margin-bottom:5px; color:var(--cyan);"></i>
+                  <span style="font-size:11px; font-weight:800; text-transform:uppercase; color:var(--cyan);">PC</span>
+                </div>
+                <div class="platform-card" id="console-card" onclick="selectPlatform('Console', this)">
+                  <i class="fa-solid fa-gamepad" style="font-size:18px; display:block; margin-bottom:5px; color:var(--text3);"></i>
+                  <span style="font-size:11px; font-weight:800; text-transform:uppercase; color:var(--text3);">Consolă</span>
+                </div>
+                <div class="platform-card" id="mobile-card" onclick="selectPlatform('Mobile', this)">
+                  <i class="fa-solid fa-mobile-screen" style="font-size:18px; display:block; margin-bottom:5px; color:var(--text3);"></i>
+                  <span style="font-size:11px; font-weight:800; text-transform:uppercase; color:var(--text3);">Mobile</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Favorite Game -->
+          <div style="margin-bottom:20px;">
+            <label class="reg-label">Jocul tău preferat</label>
+            <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:8px;">
+              {% set games = [('cs2','fa-crosshairs','CS2','#f5a623'),('valorant','fa-bolt','Valorant','#ff4655'),('fc26','fa-futbol','EA FC 26','#00a550'),('pubg','fa-gun','PUBG','#f5c518'),('dota2','fa-shield-halved','Dota 2','#c23c2a'),('lol','fa-dragon','LoL','#005a82'),('apex','fa-person-running','Apex','#ff0000'),('fortnite','fa-fort-awesome','Fortnite','#00a2ff')] %}
+              {% for slug, icon, name, color in games %}
+              <div class="game-card" id="game-{{ slug }}" onclick="selectGame('{{ slug }}', this)">
+                <i class="fa-solid {{ icon }}" style="font-size:18px; display:block; margin-bottom:5px; color:{{ color }};"></i>
+                <span style="font-size:10px; font-weight:800; text-transform:uppercase; color:var(--text3); letter-spacing:0.3px;">{{ name }}</span>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+
+          <!-- Bio -->
+          <div style="margin-bottom:24px;">
+            <label class="reg-label">Despre Tine <span style="color:var(--text3); font-weight:400; text-transform:none; font-size:10px;">(opțional)</span></label>
+            <div style="position:relative;">
+              <div style="position:absolute; left:16px; top:16px; color:var(--text3);"><i class="fa-solid fa-align-left"></i></div>
+              <textarea id="s_bio" rows="2" class="reg-input" style="padding-left:45px; resize:none; line-height:1.5;"
+                        placeholder="Scurtă descriere, obiective..."
+                        oninput="document.getElementById('h_bio').value=this.value"></textarea>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:10px;">
+            <button type="button" class="btn-back" onclick="goToStep(1)"><i class="fa-solid fa-arrow-left"></i> Înapoi</button>
+            <button type="button" class="btn-next" style="flex:2;" onclick="goToStep3()">
+              Continuă <i class="fa-solid fa-arrow-right"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- ═══ STEP 3: Social Links ═══ -->
+        <div class="reg-step" id="step3">
+          <p style="color:var(--text3); font-size:13px; text-align:center; margin-bottom:24px; margin-top:-8px;">
+            Conectează-ți conturile sociale. Totul este <strong style="color:var(--text2);">opțional</strong>.
+          </p>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px;">
+            <div class="reg-group">
+              <label class="reg-label"><i class="fa-brands fa-discord" style="color:#7289DA;"></i> Discord</label>
+              <div style="position:relative;">
+                <div class="reg-icon"><i class="fa-brands fa-discord" style="color:#7289DA;"></i></div>
+                <input id="s_discord" type="text" class="reg-input" placeholder="username#1234"
+                       oninput="document.getElementById('h_discord').value=this.value">
+              </div>
+            </div>
+            <div class="reg-group">
+              <label class="reg-label"><i class="fa-brands fa-steam" style="color:#aaa;"></i> Steam</label>
+              <div style="position:relative;">
+                <div class="reg-icon"><i class="fa-brands fa-steam"></i></div>
+                <input id="s_steam" type="text" class="reg-input" placeholder="steamcommunity.com/id/..."
+                       oninput="document.getElementById('h_steam').value=this.value">
+              </div>
+            </div>
+            <div class="reg-group">
+              <label class="reg-label"><i class="fa-brands fa-instagram" style="color:#E1306C;"></i> Instagram</label>
+              <div style="position:relative;">
+                <div class="reg-icon"><i class="fa-brands fa-instagram" style="color:#E1306C;"></i></div>
+                <input id="s_instagram" type="text" class="reg-input" placeholder="@username"
+                       oninput="document.getElementById('h_instagram').value=this.value">
+              </div>
+            </div>
+            <div class="reg-group">
+              <label class="reg-label"><i class="fa-brands fa-tiktok" style="color:#69C9D0;"></i> TikTok</label>
+              <div style="position:relative;">
+                <div class="reg-icon"><i class="fa-brands fa-tiktok" style="color:#69C9D0;"></i></div>
+                <input id="s_tiktok" type="text" class="reg-input" placeholder="@username"
+                       oninput="document.getElementById('h_tiktok').value=this.value">
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:10px; margin-top:8px;">
+            <button type="button" class="btn-back" onclick="goToStep(2)"><i class="fa-solid fa-arrow-left"></i> Înapoi</button>
+            <button type="submit" class="btn-next" style="flex:2;" id="submitBtn">
+              Creează Contul <i class="fa-solid fa-rocket"></i>
+            </button>
+          </div>
+          <p style="text-align:center; color:var(--text3); font-size:11px; margin-top:16px; margin-bottom:0; line-height:1.6;">
+            Prin înregistrare, accepți <a href="#" style="color:var(--cyan);">Termenii și Condițiile</a> GamePlus.
+          </p>
+        </div>
+
+      </form>
+    </div>
+  </div>
+</div>
+
+{% block extra_js %}
+<script>
+let currentStep = 1;
+const STEPS = 3;
+
+const titles = [
+  'Creează-ți Contul',
+  'Profilul Tău de Jucător',
+  'Conectează Socialele'
+];
+const subtitles = [
+  'Alătură-te celei mai mari comunități de Esports.',
+  'Spune-ne despre tine ca jucător.',
+  'Opțional — conectează conturile tale. Poți face asta și mai târziu.'
+];
+
+function updateUI(step) {
+  document.getElementById('stepTitle').textContent = titles[step-1];
+  document.getElementById('stepSubtitle').textContent = subtitles[step-1];
+
+  // Update dots & lines
+  for (let i = 1; i <= STEPS; i++) {
+    const dot = document.getElementById('dot' + i);
+    dot.classList.remove('active', 'done');
+    if (i < step) dot.classList.add('done');
+    else if (i === step) dot.classList.add('active');
+  }
+  for (let i = 1; i < STEPS; i++) {
+    document.getElementById('line' + i + '-fill').style.width = (i < step) ? '100%' : '0%';
+  }
+  // Labels
+  ['stepLabel1','stepLabel2','stepLabel3'].forEach((id, idx) => {
+    const el = document.getElementById(id);
+    if (idx + 1 < step) { el.style.color = '#10b981'; }
+    else if (idx + 1 === step) { el.style.color = 'var(--cyan)'; el.style.fontWeight = '800'; }
+    else { el.style.color = 'var(--text3)'; el.style.fontWeight = '700'; }
+  });
+}
+
+function showStep(step) {
+  document.querySelectorAll('.reg-step').forEach(s => s.classList.remove('active'));
+  document.getElementById('step' + step).classList.add('active');
+  currentStep = step;
+  updateUI(step);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function goToStep(n) { showStep(n); }
+
+function goToStep2() {
+  const u = document.getElementById('username');
+  const e = document.getElementById('email');
+  const p = document.getElementById('password');
+  const c = document.getElementById('confirm');
+
+  if (!u.value.trim() || u.value.trim().length < 3) {
+    shakeField(u, 'Username trebuie să aibă minim 3 caractere!');
+    return;
+  }
+  if (!e.value.includes('@') || !e.value.includes('.')) {
+    shakeField(e, 'Introduceți un email valid!');
+    return;
+  }
+  if (p.value.length < 6) {
+    shakeField(p, 'Parola trebuie să aibă minim 6 caractere!');
+    return;
+  }
+  if (p.value !== c.value) {
+    shakeField(c, 'Parolele nu coincid!');
+    document.getElementById('confirmStatus').textContent = '✗ Parolele nu coincid';
+    document.getElementById('confirmStatus').style.color = '#ef4444';
+    return;
+  }
+  showStep(2);
+}
+
+function goToStep3() { showStep(3); }
+
+function shakeField(input, msg) {
+  input.style.borderColor = '#ef4444';
+  input.style.boxShadow = '0 0 0 3px rgba(239,68,68,0.2)';
+  input.style.animation = 'none';
+  setTimeout(() => {
+    input.style.animation = 'shake 0.4s ease';
+  }, 10);
+  setTimeout(() => {
+    input.style.animation = '';
+  }, 420);
+}
+
+// Game selection
+function selectGame(slug, el) {
+  document.querySelectorAll('.game-card').forEach(c => {
+    c.classList.remove('selected');
+    c.querySelector('span').style.color = 'var(--text3)';
+  });
+  el.classList.add('selected');
+  el.querySelector('span').style.color = 'var(--cyan)';
+  document.getElementById('h_favorite_game').value = slug;
+}
+
+// Platform selection
+function selectPlatform(val, el) {
+  document.querySelectorAll('.platform-card').forEach(c => {
+    c.classList.remove('selected');
+    c.querySelector('i').style.color = 'var(--text3)';
+    c.querySelector('span').style.color = 'var(--text3)';
+  });
+  el.classList.add('selected');
+  el.querySelector('i').style.color = 'var(--cyan)';
+  el.querySelector('span').style.color = 'var(--cyan)';
+  document.getElementById('h_console').value = val;
+}
+
+// Real-time username check
+let userTimer;
+document.getElementById('username').addEventListener('input', function() {
+  clearTimeout(userTimer);
+  const val = this.value.trim();
+  const status = document.getElementById('usernameStatus');
+  const icon = document.getElementById('userCheckIcon');
+  if (val.length < 3) {
+    status.textContent = 'Minim 3 caractere';
+    status.style.color = 'var(--text3)';
+    icon.textContent = '';
+    return;
+  }
+  userTimer = setTimeout(() => {
+    fetch(`/api/check-username?username=${encodeURIComponent(val)}`)
+      .then(r => r.json())
+      .then(data => {
+        if (data.available) {
+          status.textContent = '✓ Disponibil';
+          status.style.color = '#10b981';
+          document.getElementById('username').style.borderColor = '#10b981';
+          icon.innerHTML = '<i class="fa-solid fa-circle-check" style="color:#10b981;"></i>';
+        } else {
+          status.textContent = '✗ Username ocupat';
+          status.style.color = '#ef4444';
+          document.getElementById('username').style.borderColor = '#ef4444';
+          icon.innerHTML = '<i class="fa-solid fa-circle-xmark" style="color:#ef4444;"></i>';
+        }
+      }).catch(() => {});
+  }, 500);
+});
+
+// Real-time email check
+let emailTimer;
+document.getElementById('email').addEventListener('input', function() {
+  clearTimeout(emailTimer);
+  const val = this.value.trim();
+  const status = document.getElementById('emailStatus');
+  const icon = document.getElementById('emailCheckIcon');
+  if (!val.includes('@') || !val.includes('.')) {
+    status.textContent = '';
+    icon.textContent = '';
+    return;
+  }
+  emailTimer = setTimeout(() => {
+    fetch(`/api/check-email?email=${encodeURIComponent(val)}`)
+      .then(r => r.json())
+      .then(data => {
+        if (data.available) {
+          status.textContent = '✓ Email disponibil';
+          status.style.color = '#10b981';
+          document.getElementById('email').style.borderColor = '#10b981';
+          icon.innerHTML = '<i class="fa-solid fa-circle-check" style="color:#10b981;"></i>';
+        } else {
+          status.textContent = '✗ Email deja înregistrat';
+          status.style.color = '#ef4444';
+          document.getElementById('email').style.borderColor = '#ef4444';
+          icon.innerHTML = '<i class="fa-solid fa-circle-xmark" style="color:#ef4444;"></i>';
+        }
+      }).catch(() => {});
+  }, 500);
+});
+
+// Password strength
+document.getElementById('password').addEventListener('input', function() {
+  const val = this.value;
+  let s = 0;
+  if (val.length >= 6) s += 20;
+  if (val.length >= 10) s += 20;
+  if (/[A-Z]/.test(val)) s += 20;
+  if (/[0-9]/.test(val)) s += 20;
+  if (/[^A-Za-z0-9]/.test(val)) s += 20;
+  const bar = document.getElementById('strengthBar');
+  const txt = document.getElementById('strengthText');
+  bar.style.width = s + '%';
+  if (s <= 20) { bar.style.background = '#ef4444'; txt.textContent = 'Slabă'; txt.style.color = '#ef4444'; }
+  else if (s <= 60) { bar.style.background = '#f59e0b'; txt.textContent = 'Medie'; txt.style.color = '#f59e0b'; }
+  else if (s <= 80) { bar.style.background = 'var(--cyan)'; txt.textContent = 'Puternică'; txt.style.color = 'var(--cyan)'; }
+  else { bar.style.background = '#10b981'; txt.textContent = 'Foarte Puternică ✓'; txt.style.color = '#10b981'; }
+});
+
+// Confirm password match
+document.getElementById('confirm').addEventListener('input', function() {
+  const status = document.getElementById('confirmStatus');
+  if (this.value === document.getElementById('password').value) {
+    status.textContent = '✓ Parolele coincid';
+    status.style.color = '#10b981';
+    this.style.borderColor = '#10b981';
+  } else {
+    status.textContent = '✗ Parolele nu coincid';
+    status.style.color = '#ef4444';
+    this.style.borderColor = '#ef4444';
+  }
+});
+
+// Submit loading state
+document.getElementById('registerForm').addEventListener('submit', function() {
+  const btn = document.getElementById('submitBtn');
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Se creează contul...';
+  btn.disabled = true;
+  btn.style.opacity = '0.8';
+});
+
+// Shake animation keyframe
+const style = document.createElement('style');
+style.textContent = `@keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-8px)} 40%{transform:translateX(8px)} 60%{transform:translateX(-5px)} 80%{transform:translateX(5px)} }`;
+document.head.appendChild(style);
+
+// Init
+updateUI(1);
+</script>
+{% endblock %}
+{% endblock %}

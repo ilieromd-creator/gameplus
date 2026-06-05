@@ -1,0 +1,244 @@
+{% if current_user.is_authenticated %}
+<div id="global-chat-widget" style="position: fixed; bottom: 25px; right: 25px; z-index: 9999; display: flex; flex-direction: column; align-items: flex-end;">
+  <!-- Chat Window (hidden by default) -->
+  <div id="chat-window" style="display: none; width: 360px; height: 550px; background: rgba(10, 10, 20, 0.85); border: 1px solid rgba(0, 229, 255, 0.2); border-radius: 16px; box-shadow: 0 15px 40px rgba(0,0,0,0.6), inset 0 0 0 1px rgba(255,255,255,0.05); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); overflow: hidden; flex-direction: column; margin-bottom: 20px; transform: scale(0.9); opacity: 0; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);">
+    
+    <!-- Header -->
+    <div style="background: rgba(0, 0, 0, 0.4); padding: 16px 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); display: flex; justify-content: space-between; align-items: center;">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <i class="fa-solid fa-comments" style="color: var(--cyan); font-size: 18px;"></i>
+        <span style="font-weight: 800; color: white; letter-spacing: 0.5px;">Mesaje Private</span>
+      </div>
+      <button onclick="toggleChatWindow()" style="background: none; border: none; color: var(--text3); cursor: pointer; font-size: 16px; transition: color 0.2s;" onmouseover="this.style.color='white'" onmouseout="this.style.color='var(--text3)'"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+
+    <!-- Active Chat Header (shows when talking to someone) -->
+    <div id="active-chat-header" style="display: none; background: linear-gradient(90deg, rgba(0, 229, 255, 0.1), transparent); padding: 12px 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); align-items: center; gap: 12px;">
+        <button onclick="backToFriends()" style="background: none; border: none; color: var(--cyan); cursor: pointer; font-size: 16px; transition: transform 0.2s;" onmouseover="this.style.transform='translateX(-3px)'" onmouseout="this.style.transform='none'"><i class="fa-solid fa-chevron-left"></i></button>
+        <span id="active-chat-name" style="font-weight: 800; color: white; font-size: 15px;">User</span>
+    </div>
+
+    <!-- Friends List View -->
+    <div id="chat-friends-list" style="flex: 1; overflow-y: auto; padding: 10px;">
+      <!-- Populated via JS -->
+      <div style="text-align: center; color: var(--text3); padding-top: 40px; font-size: 13px;">
+        <i class="fa-solid fa-spinner fa-spin" style="font-size: 24px; color: var(--cyan); margin-bottom: 15px;"></i><br>
+        Se încarcă prietenii...
+      </div>
+    </div>
+
+    <!-- Messages View -->
+    <div id="chat-messages-view" style="display: none; flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 12px; background: transparent;">
+      <!-- Populated via JS -->
+    </div>
+
+    <!-- Input Area -->
+    <div id="chat-input-area" style="display: none; padding: 15px; border-top: 1px solid rgba(255, 255, 255, 0.05); background: rgba(0, 0, 0, 0.4);">
+      <form id="dm-form" style="display: flex; gap: 10px; margin: 0; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); border-radius: 999px; padding: 6px 6px 6px 16px; transition: border-color 0.3s;" onsubmit="sendDM(event)">
+        <input type="hidden" id="current-chat-friend-id" value="">
+        <input type="text" id="dm-input" placeholder="Scrie un mesaj..." style="flex: 1; background: transparent; border: none; color: white; font-size: 14px; outline: none;" required autocomplete="off">
+        <button type="submit" style="background: var(--cyan); color: #000; border: none; border-radius: 50%; width: 36px; height: 36px; display: grid; place-items: center; cursor: pointer; transition: transform 0.2s;"><i class="fa-solid fa-paper-plane"></i></button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toggle Button -->
+  <button id="chat-toggle-btn" onclick="toggleChatWindow()" style="width: 65px; height: 65px; border-radius: 50%; background: linear-gradient(135deg, #00e5ff, #0077ff); border: none; box-shadow: 0 10px 25px rgba(0, 229, 255, 0.4), inset 0 0 0 1px rgba(255,255,255,0.2); cursor: pointer; display: grid; place-items: center; font-size: 26px; transition: transform 0.3s, box-shadow 0.3s; color: white;">
+    <i class="fa-solid fa-message"></i>
+    <span id="chat-badge" style="display: none; position: absolute; top: -2px; right: -2px; background: #ff0055; color: white; border-radius: 50%; width: 24px; height: 24px; font-size: 12px; font-weight: 900; align-items: center; justify-content: center; border: 2px solid #05050a; box-shadow: 0 0 10px rgba(255,0,85,0.5);">0</span>
+  </button>
+</div>
+
+<!-- Socket.IO & Chat Logic -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.5.1/socket.io.min.js"></script>
+<script>
+  window.socket = window.socket || io();
+  const socket = window.socket;
+  let friendsList = [];
+  let isChatOpen = false;
+
+  function toggleChatWindow() {
+    const win = document.getElementById('chat-window');
+    const btn = document.getElementById('chat-toggle-btn');
+    if (!isChatOpen) {
+      win.style.display = 'flex';
+      // Trigger reflow for animation
+      void win.offsetWidth;
+      win.style.opacity = '1';
+      win.style.transform = 'scale(1)';
+      btn.style.transform = 'scale(0.9)';
+      loadFriends();
+    } else {
+      win.style.opacity = '0';
+      win.style.transform = 'scale(0.9)';
+      btn.style.transform = 'scale(1)';
+      setTimeout(() => { win.style.display = 'none'; }, 300);
+    }
+    isChatOpen = !isChatOpen;
+  }
+
+  function loadFriends() {
+    fetch('/api/friends')
+      .then(r => r.json())
+      .then(data => {
+        friendsList = data;
+        renderFriends();
+      })
+      .catch(e => console.error(e));
+  }
+
+  function renderFriends() {
+    const list = document.getElementById('chat-friends-list');
+    list.innerHTML = '';
+    if (friendsList.length === 0) {
+      list.innerHTML = '<div style="text-align: center; color: var(--text3); padding-top: 40px; font-size: 13px;"><i class="fa-solid fa-user-slash" style="font-size: 40px; margin-bottom: 15px; opacity: 0.5;"></i><br>Nu ai niciun prieten.<br>Joacă meciuri și cunoaște oameni!</div>';
+      return;
+    }
+    friendsList.forEach(f => {
+      const item = document.createElement('div');
+      item.style = 'display: flex; align-items: center; gap: 12px; padding: 12px; margin-bottom: 8px; border-radius: 12px; cursor: pointer; transition: all 0.2s; border: 1px solid transparent;';
+      item.onmouseover = () => { item.style.background = 'rgba(255,255,255,0.05)'; item.style.transform = 'translateX(5px)'; };
+      item.onmouseout = () => { item.style.background = 'transparent'; item.style.transform = 'translateX(0)'; };
+      item.onclick = () => openChat(f.id, f.username);
+      
+      const isOnline = f.is_online ? '<div style="width: 12px; height: 12px; background: #00ff66; border-radius: 50%; box-shadow: 0 0 8px #00ff66; border: 2px solid #1a1a2e;"></div>' : '<div style="width: 12px; height: 12px; background: var(--text3); border-radius: 50%; border: 2px solid #1a1a2e;"></div>';
+      
+      item.innerHTML = `
+        <div style="position: relative;">
+            <img src="/static/profile_pics/${f.avatar}" style="width: 44px; height: 44px; border-radius: 50%; object-fit: cover; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
+            <div style="position: absolute; bottom: 0; right: 0;">${isOnline}</div>
+        </div>
+        <div style="flex: 1; font-weight: 700; color: white; font-size: 15px;">${f.username}</div>
+        <i class="fa-solid fa-chevron-right" style="color: var(--text3); font-size: 12px;"></i>
+      `;
+      list.appendChild(item);
+    });
+  }
+
+  function openChat(friendId, friendName) {
+    document.getElementById('chat-friends-list').style.display = 'none';
+    document.getElementById('active-chat-header').style.display = 'flex';
+    document.getElementById('chat-messages-view').style.display = 'flex';
+    document.getElementById('chat-input-area').style.display = 'block';
+    
+    document.getElementById('active-chat-name').textContent = friendName;
+    document.getElementById('current-chat-friend-id').value = friendId;
+    
+    const view = document.getElementById('chat-messages-view');
+    view.innerHTML = '<div style="text-align: center; color: var(--text3); padding-top: 40px;"><i class="fa-solid fa-circle-notch fa-spin" style="font-size: 24px; color: var(--cyan);"></i></div>';
+    
+    fetch(`/api/messages/${friendId}`)
+      .then(r => r.json())
+      .then(messages => {
+        view.innerHTML = '<div style="text-align: center; margin-bottom: 20px;"><span style="background: rgba(255,255,255,0.05); padding: 4px 12px; border-radius: 20px; font-size: 11px; color: var(--text3);">Începutul conversației</span></div>';
+        messages.forEach(m => appendMessage(m));
+        scrollToBottom();
+      });
+  }
+
+  function backToFriends() {
+    document.getElementById('chat-friends-list').style.display = 'block';
+    document.getElementById('active-chat-header').style.display = 'none';
+    document.getElementById('chat-messages-view').style.display = 'none';
+    document.getElementById('chat-input-area').style.display = 'none';
+    document.getElementById('current-chat-friend-id').value = '';
+    loadFriends(); 
+  }
+
+  function appendMessage(m) {
+    const view = document.getElementById('chat-messages-view');
+    const myId = {{ current_user.id }};
+    const isMine = m.sender_id === myId;
+    
+    const wrapper = document.createElement('div');
+    wrapper.style = `display: flex; flex-direction: column; max-width: 80%; align-self: ${isMine ? 'flex-end' : 'flex-start'}; align-items: ${isMine ? 'flex-end' : 'flex-start'}; animation: fadeIn 0.3s ease forwards;`;
+    
+    const bubble = document.createElement('div');
+    bubble.style = `padding: 10px 16px; font-size: 14px; line-height: 1.4; color: ${isMine ? '#000' : '#fff'}; background: ${isMine ? 'linear-gradient(135deg, var(--cyan), #00b3cc)' : 'rgba(255,255,255,0.05)'}; border: ${isMine ? 'none' : '1px solid rgba(255,255,255,0.1)'}; border-radius: ${isMine ? '20px 20px 4px 20px' : '20px 20px 20px 4px'}; box-shadow: ${isMine ? '0 4px 15px rgba(0,229,255,0.2)' : 'none'}; backdrop-filter: blur(10px); word-break: break-word;`;
+    bubble.textContent = m.message;
+    
+    const time = document.createElement('div');
+    time.style = `font-size: 10px; color: var(--text3); margin-top: 4px; padding: 0 4px;`;
+    time.textContent = m.created_at.split(' ')[1]; // Just time
+    
+    wrapper.appendChild(bubble);
+    wrapper.appendChild(time);
+    view.appendChild(wrapper);
+  }
+
+  function scrollToBottom() {
+    const view = document.getElementById('chat-messages-view');
+    view.scrollTop = view.scrollHeight;
+  }
+
+  function sendDM(e) {
+    e.preventDefault();
+    const input = document.getElementById('dm-input');
+    const friendId = document.getElementById('current-chat-friend-id').value;
+    const msg = input.value.trim();
+    
+    if (msg && friendId) {
+      socket.emit('send_dm', { receiver_id: parseInt(friendId), message: msg });
+      input.value = '';
+      
+      // Optimizare vizuală: adaugă mesajul direct fără să aștepte refresh-ul (opțional, dar bun)
+      // appendMessage({sender_id: {{current_user.id}}, message: msg, created_at: new Date().toLocaleTimeString()});
+      // scrollToBottom();
+    }
+  }
+
+  // Socket Listener for new DM
+  socket.on('new_dm', function(data) {
+    const currentChatId = document.getElementById('current-chat-friend-id').value;
+    
+    if (currentChatId && (data.sender_id == currentChatId || data.receiver_id == currentChatId)) {
+      appendMessage(data);
+      scrollToBottom();
+    } else if (data.sender_id !== {{ current_user.id }}) {
+      const badge = document.getElementById('chat-badge');
+      let count = parseInt(badge.textContent) || 0;
+      badge.textContent = count + 1;
+      badge.style.display = 'flex';
+      
+      chatToast(`Mesaj nou de la ${data.sender_username}`, 'var(--cyan)');
+    }
+  });
+
+  socket.on('admin_broadcast', function(data) {
+      chatToast('ADMIN: ' + data.message, 'var(--orange)');
+  });
+  
+  socket.on('notification', function(data) {
+      chatToast(data.message, 'var(--green)');
+  });
+
+  socket.on('friend_online', function(data) {
+      loadFriends(); 
+  });
+  
+  function chatToast(msg, color = 'var(--cyan)') {
+    const toast = document.createElement('div');
+    toast.style = `position: fixed; top: 20px; right: 20px; background: rgba(10,10,20,0.9); border-left: 4px solid ${color}; color: white; padding: 16px 20px; border-radius: 8px; font-weight: bold; box-shadow: 0 10px 30px rgba(0,0,0,0.5); z-index: 10000; transform: translateX(120%); transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); display: flex; align-items: center; gap: 10px; backdrop-filter: blur(10px);`;
+    toast.innerHTML = `<i class="fa-solid fa-bell" style="color: ${color}"></i> <span>${msg}</span>`;
+    document.body.appendChild(toast);
+    
+    setTimeout(() => { toast.style.transform = 'translateX(0)'; }, 100);
+    setTimeout(() => { 
+        toast.style.transform = 'translateX(120%)'; 
+        setTimeout(() => toast.remove(), 400);
+    }, 5000);
+  }
+</script>
+<style>
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  #chat-friends-list::-webkit-scrollbar, #chat-messages-view::-webkit-scrollbar { width: 4px; }
+  #chat-friends-list::-webkit-scrollbar-thumb, #chat-messages-view::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+  
+  @media (max-width: 1023px) {
+    #global-chat-widget { display: none !important; }
+  }
+</style>
+{% endif %}

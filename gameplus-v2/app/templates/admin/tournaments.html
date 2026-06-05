@@ -1,0 +1,105 @@
+{% extends 'admin/layout.html' %}
+{% block admin_content %}
+<div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 2rem;">
+  <div>
+    <h1 style="font-size: 32px; font-weight: 900; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 1px; color: white; display: flex; align-items: center; gap: 12px;">
+      <i class="fa-solid fa-trophy" style="color: #fbbf24;"></i> Turnee
+    </h1>
+    <p style="color: var(--text3); font-size: 14px; margin: 0;">Gestiune și monitorizare turnee.</p>
+  </div>
+  <a href="{{ url_for('tournaments.create') }}" class="submit-btn" style="width: auto; padding: 12px 24px; font-size: 13px;">
+    <i class="fa-solid fa-plus"></i> Turneu Nou
+  </a>
+</div>
+
+<form method="GET" action="{{ url_for('admin.list_tournaments') }}" style="display: flex; gap: 12px; margin-bottom: 1.5rem;">
+  <div style="flex: 1; position: relative;">
+    <i class="fa-solid fa-search" style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text3);"></i>
+    <input type="text" name="q" value="{{ q }}" placeholder="Caută turneu după nume..."
+           style="width: 100%; padding: 11px 14px 11px 40px; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1); color: white; border-radius: 10px; font-size: 14px; outline: none;">
+  </div>
+  <button type="submit" style="padding: 10px 20px; background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #1a1a1a; border: none; border-radius: 10px; font-weight: 800; cursor: pointer; font-size: 13px; text-transform: uppercase;">Caută</button>
+</form>
+
+<div class="admin-card" style="padding: 0;">
+  <div class="admin-table-wrap" style="border: none; border-radius: 20px;">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>Nume Turneu</th>
+          <th>Joc</th>
+          <th>Tip</th>
+          <th>Status</th>
+          <th>Participanți</th>
+          <th style="text-align: right;">Acțiuni</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in tournaments %}
+        <tr>
+          <td>
+            <a href="{{ url_for('tournaments.detail', tid=t.id) }}" style="text-decoration: none; font-weight: 800; color: white; font-size: 14px;">{{ t.name }}</a>
+          </td>
+          <td style="color: var(--text3); text-transform: uppercase; font-size: 12px; font-weight: 800; letter-spacing: 1px;">
+            <i class="fa-solid fa-gamepad" style="color: var(--cyan); margin-right: 5px;"></i> {{ t.game }}
+          </td>
+          <td>
+            <span class="admin-badge" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: var(--text2);">{{ t.type }}</span>
+          </td>
+          <td>
+            {% if t.status == 'registration' %}<span class="admin-badge success">Înscriere</span>
+            {% elif t.status == 'ongoing' %}<span class="admin-badge warning">LIVE</span>
+            {% elif t.status == 'finished' %}<span class="admin-badge info" style="background: rgba(176,102,255,0.1); color: #b066ff; border-color: rgba(176,102,255,0.2);">Finalizat</span>
+            {% else %}<span class="admin-badge" style="background: rgba(255,255,255,0.05); color: white;">{{ t.status|upper }}</span>{% endif %}
+          </td>
+          <td style="color: var(--text3); font-weight: 800; font-size: 13px;">{{ t.participant_count() }} <span style="color: rgba(255,255,255,0.2);">/</span> {{ t.max_teams }}</td>
+          <td style="text-align: right; display: flex; justify-content: flex-end; gap: 8px;">
+            <a href="{{ url_for('tournaments.detail', tid=t.id) }}" class="btn-ghost-premium" style="padding: 6px 12px; font-size: 11px; border-radius: 8px;" title="Vezi">
+              <i class="fa-solid fa-eye"></i>
+            </a>
+            <a href="{{ url_for('admin.manage_tournament', tid=t.id) }}" class="btn-ghost-premium" style="padding: 6px 12px; font-size: 11px; border-radius: 8px; color: var(--cyan); border-color: rgba(0, 229, 255, 0.3);" title="Management (status, participanți)">
+              <i class="fa-solid fa-sliders"></i>
+            </a>
+            <a href="{{ url_for('tournaments.edit', tid=t.id) }}" class="btn-ghost-premium" style="padding: 6px 12px; font-size: 11px; border-radius: 8px; color: #fbbf24; border-color: rgba(245, 166, 35, 0.3);" title="Editează">
+              <i class="fa-solid fa-pen"></i>
+            </a>
+            <form method="POST" action="{{ url_for('admin.delete_tournament', tid=t.id) }}" onsubmit="return confirm('Ești sigur că vrei să ștergi turneul {{ t.name }}?');" style="margin: 0;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn-ghost-premium" style="padding: 6px 12px; font-size: 11px; border-radius: 8px; color: #f87171; border-color: rgba(239, 68, 68, 0.3);" title="Șterge">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6" style="text-align: center; color: var(--text3); padding: 40px;">
+            <i class="fa-solid fa-ghost" style="font-size: 32px; opacity: 0.5; margin-bottom: 10px; display: block;"></i>
+            Niciun turneu creat.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if pagination and pagination.pages > 1 %}
+<div style="display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 1.5rem;">
+  {% if pagination.has_prev %}
+    <a href="{{ url_for('admin.list_tournaments', page=pagination.prev_num, q=q) }}" style="padding: 8px 14px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: white; text-decoration: none;"><i class="fa-solid fa-chevron-left"></i></a>
+  {% endif %}
+  {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+    {% if p %}
+      <a href="{{ url_for('admin.list_tournaments', page=p, q=q) }}"
+         style="padding: 8px 14px; border-radius: 8px; text-decoration: none; font-weight: 700; border: 1px solid {% if p == pagination.page %}#fbbf24{% else %}rgba(255,255,255,0.1){% endif %}; background: {% if p == pagination.page %}rgba(251,191,36,0.1){% else %}rgba(255,255,255,0.05){% endif %}; color: {% if p == pagination.page %}#fbbf24{% else %}var(--text3){% endif %};">{{ p }}</a>
+    {% else %}
+      <span style="color: var(--text3); padding: 8px 4px;">…</span>
+    {% endif %}
+  {% endfor %}
+  {% if pagination.has_next %}
+    <a href="{{ url_for('admin.list_tournaments', page=pagination.next_num, q=q) }}" style="padding: 8px 14px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: white; text-decoration: none;"><i class="fa-solid fa-chevron-right"></i></a>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

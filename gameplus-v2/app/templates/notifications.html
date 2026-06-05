@@ -1,0 +1,484 @@
+{% extends "base.html" %}
+{% block title %}Notificări - GamePlus{% endblock %}
+
+{% set labels = {
+  'all': 'Toate',
+  'message': 'Mesaje',
+  'team': 'Echipe',
+  'challenge': 'Dueluri',
+  'success': 'Progres',
+  'achievement': 'Achievements'
+} %}
+
+{% set icon_map = {
+  'message':     'fa-envelope',
+  'team':        'fa-users',
+  'challenge':   'fa-crosshairs',
+  'success':     'fa-bolt',
+  'achievement': 'fa-trophy',
+  'scrim':       'fa-gamepad',
+  'info':        'fa-circle-info'
+} %}
+
+{% set color_map = {
+  'message':     '#00e5ff',
+  'team':        '#a78bfa',
+  'challenge':   '#ff0055',
+  'success':     '#10b981',
+  'achievement': '#f59e0b',
+  'scrim':       '#00e5ff',
+  'info':        '#64748b'
+} %}
+
+{% block content %}
+<style>
+  .notif-page {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 40px 20px 80px;
+  }
+
+  /* Header */
+  .notif-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 36px;
+  }
+  .notif-title {
+    font-size: 42px;
+    font-weight: 900;
+    letter-spacing: -2px;
+    color: white;
+    margin: 0 0 6px;
+  }
+  .notif-subtitle {
+    font-size: 13px;
+    color: var(--text3);
+    font-weight: 700;
+  }
+  .notif-subtitle span {
+    color: var(--cyan);
+    font-weight: 900;
+  }
+  .btn-mark-all {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 20px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: white;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .btn-mark-all:hover {
+    background: rgba(255,255,255,0.1);
+    border-color: rgba(0,229,255,0.3);
+    color: var(--cyan);
+  }
+
+  /* Filter Tabs */
+  .notif-tabs {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    margin-bottom: 30px;
+    scrollbar-width: none;
+  }
+  .notif-tabs::-webkit-scrollbar { display: none; }
+  .notif-tab {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 16px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: all 0.2s ease;
+    border: 1px solid rgba(255,255,255,0.07);
+    color: var(--text3);
+    background: transparent;
+  }
+  .notif-tab:hover {
+    background: rgba(255,255,255,0.04);
+    color: white;
+  }
+  .notif-tab.active {
+    background: rgba(0,229,255,0.1);
+    border-color: rgba(0,229,255,0.3);
+    color: var(--cyan);
+    box-shadow: 0 0 12px rgba(0,229,255,0.1);
+  }
+  .notif-tab-count {
+    background: rgba(255,255,255,0.1);
+    padding: 1px 7px;
+    border-radius: 99px;
+    font-size: 10px;
+  }
+  .notif-tab.active .notif-tab-count {
+    background: rgba(0,229,255,0.2);
+    color: var(--cyan);
+  }
+
+  /* Action Box (Friend Requests / Invites) */
+  .action-box {
+    background: rgba(0, 229, 255, 0.04);
+    border: 1px solid rgba(0, 229, 255, 0.2);
+    border-radius: 20px;
+    padding: 28px;
+    margin-bottom: 30px;
+    box-shadow: inset 0 0 20px rgba(0,229,255,0.03);
+  }
+  .action-box-title {
+    font-size: 14px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--cyan);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .action-section-label {
+    font-size: 11px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text3);
+    margin-bottom: 12px;
+    margin-top: 20px;
+  }
+  .action-section-label:first-of-type { margin-top: 0; }
+
+  .action-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    padding: 16px 20px;
+    background: rgba(10, 10, 20, 0.5);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 14px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  .action-item-text {
+    font-size: 14px;
+    color: var(--text2);
+    font-weight: 600;
+  }
+  .action-item-text strong { color: white; font-weight: 900; }
+  .action-btns { display: flex; gap: 8px; }
+  .btn-accept {
+    padding: 9px 18px;
+    background: rgba(16, 185, 129, 0.15);
+    border: 1px solid rgba(16, 185, 129, 0.4);
+    color: #10b981;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+  }
+  .btn-accept:hover {
+    background: rgba(16, 185, 129, 0.25);
+    box-shadow: 0 0 10px rgba(16,185,129,0.2);
+  }
+  .btn-reject {
+    padding: 9px 18px;
+    background: rgba(239, 68, 68, 0.1);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    color: #f87171;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+  }
+  .btn-reject:hover {
+    background: rgba(239, 68, 68, 0.2);
+  }
+
+  /* Notification List */
+  .notif-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .notif-item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 20px 24px;
+    border-radius: 18px;
+    border: 1px solid rgba(255,255,255,0.05);
+    background: rgba(10,10,20,0.4);
+    backdrop-filter: blur(10px);
+    transition: all 0.25s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .notif-item::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--notif-color, var(--text3));
+    border-radius: 0 2px 2px 0;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .notif-item.unread {
+    background: rgba(10,10,25,0.6);
+    border-color: rgba(255,255,255,0.09);
+  }
+  .notif-item.unread::before { opacity: 1; }
+  .notif-item:hover {
+    background: rgba(15,15,30,0.7);
+    border-color: rgba(255,255,255,0.1);
+    transform: translateX(4px);
+  }
+
+  .notif-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+    border: 1px solid rgba(255,255,255,0.08);
+    background: rgba(0,0,0,0.4);
+  }
+  .notif-body { flex: 1; min-width: 0; }
+  .notif-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 4px;
+  }
+  .notif-item-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: white;
+  }
+  .notif-time {
+    font-size: 11px;
+    color: var(--text3);
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .notif-new-badge {
+    background: var(--cyan);
+    color: #000;
+    font-size: 9px;
+    font-weight: 900;
+    padding: 2px 7px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    box-shadow: 0 0 8px rgba(0,229,255,0.4);
+  }
+  .notif-message {
+    font-size: 13px;
+    color: var(--text2);
+    line-height: 1.5;
+    font-weight: 500;
+  }
+  .notif-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .btn-open {
+    padding: 9px 18px;
+    background: rgba(0,229,255,0.1);
+    border: 1px solid rgba(0,229,255,0.3);
+    color: var(--cyan);
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    text-decoration: none;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .btn-open:hover {
+    background: rgba(0,229,255,0.2);
+    box-shadow: 0 0 10px rgba(0,229,255,0.2);
+  }
+  .btn-read {
+    padding: 9px 14px;
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.08);
+    color: var(--text3);
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-read:hover {
+    border-color: rgba(255,255,255,0.2);
+    color: white;
+  }
+
+  /* Empty */
+  .notif-empty {
+    padding: 80px 40px;
+    text-align: center;
+    background: rgba(10,10,20,0.4);
+    border: 1px dashed rgba(255,255,255,0.08);
+    border-radius: 24px;
+  }
+</style>
+
+<div class="notif-page">
+
+  <!-- HEADER -->
+  <div class="notif-header">
+    <div>
+      <h1 class="notif-title">Notificări</h1>
+      <p class="notif-subtitle">
+        <span>{{ unread_count }} necitite</span> din {{ type_counts.all }} totale
+      </p>
+    </div>
+    {% if notifications %}
+      <form action="{{ url_for('main.mark_all_notifs_read') }}" method="POST" style="margin: 0;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn-mark-all">
+          <i class="fa-solid fa-check-double"></i> Marchează tot citit
+        </button>
+      </form>
+    {% endif %}
+  </div>
+
+  <!-- FILTER TABS -->
+  <div class="notif-tabs">
+    {% for type_id, label in labels.items() %}
+      <a href="{{ url_for('main.notifications', type=type_id) }}"
+         class="notif-tab {% if selected_type == type_id %}active{% endif %}">
+        {{ label }}
+        <span class="notif-tab-count">{{ type_counts.get(type_id, 0) }}</span>
+      </a>
+    {% endfor %}
+  </div>
+
+  <!-- PENDING ACTIONS -->
+  {% if friend_requests_received or team_invites %}
+    <div class="action-box">
+      <div class="action-box-title">
+        <i class="fa-solid fa-bell"></i> Acțiuni Necesare
+      </div>
+
+      {% if friend_requests_received %}
+        <div class="action-section-label">Cereri de prietenie ({{ friend_requests_received|length }})</div>
+        {% for req in friend_requests_received %}
+          <div class="action-item">
+            <div class="action-item-text">
+              <strong>{{ req.user.username }}</strong> dorește să te adauge în lista de prieteni.
+            </div>
+            <div class="action-btns">
+              <form method="POST" action="{{ url_for('main.respond_friend_request', request_id=req.id, action='accept') }}" style="margin:0;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn-accept"><i class="fa-solid fa-check"></i> Acceptă</button>
+              </form>
+              <form method="POST" action="{{ url_for('main.respond_friend_request', request_id=req.id, action='reject') }}" style="margin:0;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn-reject"><i class="fa-solid fa-xmark"></i> Respinge</button>
+              </form>
+            </div>
+          </div>
+        {% endfor %}
+      {% endif %}
+
+      {% if team_invites %}
+        <div class="action-section-label" style="margin-top: {% if friend_requests_received %}20px{% else %}0{% endif %};">Invitații în Echipe ({{ team_invites|length }})</div>
+        {% for inv in team_invites %}
+          <div class="action-item">
+            <div class="action-item-text">
+              Echipa <strong>[{{ inv.team.tag }}] {{ inv.team.name }}</strong> te-a invitat să te alături.
+            </div>
+            <div class="action-btns">
+              <form method="POST" action="{{ url_for('teams.respond_invite', invite_id=inv.id, action='accept') }}" style="margin:0;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn-accept"><i class="fa-solid fa-users"></i> Intră</button>
+              </form>
+              <form method="POST" action="{{ url_for('teams.respond_invite', invite_id=inv.id, action='reject') }}" style="margin:0;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn-reject"><i class="fa-solid fa-xmark"></i> Respinge</button>
+              </form>
+            </div>
+          </div>
+        {% endfor %}
+      {% endif %}
+    </div>
+  {% endif %}
+
+  <!-- NOTIFICATION LIST -->
+  {% if notifications %}
+    <div class="notif-list">
+      {% for notif in notifications %}
+        {% set n_color = color_map.get(notif.type, '#64748b') %}
+        {% set n_icon  = icon_map.get(notif.type, 'fa-circle-info') %}
+        <div class="notif-item {% if not notif.is_read %}unread{% endif %}"
+             style="--notif-color: {{ n_color }};">
+          <div class="notif-icon" style="color: {{ n_color }}; box-shadow: inset 0 0 10px {{ n_color }}15;">
+            <i class="fa-solid {{ n_icon }}"></i>
+          </div>
+          <div class="notif-body">
+            <div class="notif-meta">
+              <span class="notif-item-title">{{ notif.title }}</span>
+              {% if not notif.is_read %}<span class="notif-new-badge">Nou</span>{% endif %}
+              <span class="notif-time">{{ notif.created_at.strftime('%d.%m.%Y %H:%M') }}</span>
+            </div>
+            <p class="notif-message">{{ notif.message }}</p>
+          </div>
+          <div class="notif-actions">
+            {% if notif.action_url %}
+              <a href="{{ notif.action_url }}" class="btn-open">Deschide <i class="fa-solid fa-arrow-right"></i></a>
+            {% endif %}
+            {% if not notif.is_read %}
+              <form action="{{ url_for('main.mark_notif_read', notif_id=notif.id) }}" method="POST" style="margin:0;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn-read" title="Marchează citit"><i class="fa-solid fa-check"></i></button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="notif-empty">
+      <div style="font-size: 60px; margin-bottom: 20px; opacity: 0.2;">🔔</div>
+      <h3 style="font-size: 20px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; color: white; margin-bottom: 10px;">Totul este liniștit</h3>
+      <p style="color: var(--text3); font-size: 14px; font-weight: 600;">Nu ai notificări în această categorie.</p>
+    </div>
+  {% endif %}
+
+</div>
+{% endblock %}

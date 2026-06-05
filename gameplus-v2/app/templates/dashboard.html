@@ -1,0 +1,440 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="dash-container" style="padding-top: 2rem;">
+
+  <!-- ═══ HEADER ═══ -->
+  <div class="dash-header">
+    <div>
+      <h1 class="dash-greeting">
+        <span class="emoji">{{ greeting_emoji }}</span> {{ greeting }}, {{ current_user.username }}!
+      </h1>
+      <p class="dash-motivational">{{ motivational }}</p>
+    </div>
+    <div class="dash-actions">
+      <a href="{{ url_for('main.edit_profile') }}" class="btn btn-ghost btn-sm"><i class="fa-solid fa-pencil"></i> Editează Profil</a>
+      <a href="{{ url_for('teams.create') }}" class="btn btn-primary btn-sm btn-shine">+ Creează Echipă</a>
+    </div>
+  </div>
+
+  <!-- ═══ XP & LEVEL PROGRESS ═══ -->
+  <div class="dash-xp-bar">
+    <div class="dash-xp-level">{{ current_user.level }}</div>
+    <div class="dash-xp-info">
+      <div class="dash-xp-info-top">
+        <span class="dash-xp-label">Level {{ current_user.level }} → {{ current_user.level + 1 }}</span>
+        <span class="dash-xp-numbers">{{ current_user.xp }} / {{ xp_for_next }} XP</span>
+      </div>
+      <div class="dash-xp-track">
+        <div class="dash-xp-fill" style="width: {{ xp_pct }}%;"></div>
+      </div>
+    </div>
+    <!-- Streak -->
+    <div class="dash-streak">
+      <div class="dash-streak-dots">
+        {% for r in match_results %}
+          <div class="dash-streak-dot {{ 'win' if r == 'W' else 'loss' }}" title="{{ 'Victorie' if r == 'W' else 'Înfrângere' }}"></div>
+        {% endfor %}
+        {% for i in range(10 - match_results|length) %}
+          <div class="dash-streak-dot empty"></div>
+        {% endfor %}
+      </div>
+      {% if current_streak > 0 %}
+      <div class="dash-streak-label">
+        {% if streak_type == 'W' %}
+          <span class="dash-streak-fire"><i class="fa-solid fa-fire"></i></span> {{ current_streak }}W
+        {% else %}
+          <i class="fa-solid fa-skull"></i> {{ current_streak }}L
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- ═══ STATS ROW ═══ -->
+  <div class="dash-stats-row">
+    <div class="dash-stat-card">
+      <div class="dash-stat-value green" data-count="{{ wins }}">{{ wins }}</div>
+      <div class="dash-stat-label">Victorii</div>
+    </div>
+    <div class="dash-stat-card">
+      <div class="dash-stat-value red" data-count="{{ losses }}">{{ losses }}</div>
+      <div class="dash-stat-label">Înfrângeri</div>
+    </div>
+    <div class="dash-stat-card">
+      <div class="dash-stat-value cyan" data-count="{{ winrate }}">{{ winrate }}%</div>
+      <div class="dash-stat-label">Winrate</div>
+    </div>
+    <div class="dash-stat-card">
+      <div class="dash-stat-value orange" data-count="{{ total_matches }}">{{ total_matches }}</div>
+      <div class="dash-stat-label">Meciuri</div>
+    </div>
+  </div>
+
+  <!-- ═══ QUICK ACTIONS ═══ -->
+  <div class="dash-quick-actions">
+    <a href="{{ url_for('tournaments.list_tournaments') }}" class="dash-quick-action">
+      <span class="qa-icon"><i class="fa-solid fa-trophy"></i></span>
+      <span>Caută Turneu</span>
+    </a>
+    <a href="{{ url_for('main.team_finder') }}" class="dash-quick-action">
+      <span class="qa-icon"><i class="fa-solid fa-magnifying-glass"></i></span>
+      <span>Caută Echipă</span>
+    </a>
+    <a href="{{ url_for('main.leaderboard') }}" class="dash-quick-action">
+      <span class="qa-icon"><i class="fa-solid fa-chart-simple"></i></span>
+      <span>Clasament</span>
+    </a>
+    <a href="{{ url_for('main.predictions') }}" class="dash-quick-action">
+      <span class="qa-icon"><i class="fa-solid fa-dice"></i></span>
+      <span>Predicții</span>
+    </a>
+  </div>
+
+  <!-- ═══ MAIN GRID (3 columns) ═══ -->
+  <div class="dash-grid">
+
+    <!-- ── COLUMN 1+2 (left, spans 2) ── -->
+    <div class="dash-col-span-2" style="display: flex; flex-direction: column; gap: 24px;">
+
+      <!-- NEXT MATCH WIDGET -->
+      {% if next_match %}
+      <div class="dash-card dash-next-match">
+        <div class="dash-card-header" style="position: relative; z-index: 1;">
+          <span class="dash-card-title"><i class="fa-solid fa-bolt"></i> Următorul Meci</span>
+          <span class="badge badge-live">{{ 'LIVE' if next_match.status == 'live' else 'ÎN CURÂND' }}</span>
+        </div>
+        <div class="dash-match-teams">
+          <div class="dash-match-team">
+            {% if next_match.tournament.type == 'solo' %}
+              <div class="dash-match-team-name">
+                {% if next_match.user1 %}
+                  <a href="{{ url_for('main.profile', username=next_match.user1.username) }}" style="text-decoration: none; color: inherit; transition: color 0.2s;" onmouseover="this.style.color='var(--cyan)'" onmouseout="this.style.color='inherit'">{{ next_match.user1.username }}</a>
+                {% else %}
+                  TBD
+                {% endif %}
+              </div>
+            {% else %}
+              <div class="dash-match-team-name">
+                {% if next_match.team1 %}
+                  <a href="{{ url_for('teams.detail', id=next_match.team1.id) }}" style="text-decoration: none; color: inherit; transition: color 0.2s;" onmouseover="this.style.color='var(--cyan)'" onmouseout="this.style.color='inherit'">{{ next_match.team1.name }}</a>
+                {% else %}
+                  TBD
+                {% endif %}
+              </div>
+            {% endif %}
+          </div>
+          <div class="dash-match-vs">
+            <div class="dash-match-vs-text">VS</div>
+            <div class="dash-match-time">{{ next_match.played_at.strftime('%d.%m %H:%M') if next_match.played_at else 'TBD' }}</div>
+          </div>
+          <div class="dash-match-team">
+            {% if next_match.tournament.type == 'solo' %}
+              <div class="dash-match-team-name">
+                {% if next_match.user2 %}
+                  <a href="{{ url_for('main.profile', username=next_match.user2.username) }}" style="text-decoration: none; color: inherit; transition: color 0.2s;" onmouseover="this.style.color='var(--cyan)'" onmouseout="this.style.color='inherit'">{{ next_match.user2.username }}</a>
+                {% else %}
+                  TBD
+                {% endif %}
+              </div>
+            {% else %}
+              <div class="dash-match-team-name">
+                {% if next_match.team2 %}
+                  <a href="{{ url_for('teams.detail', id=next_match.team2.id) }}" style="text-decoration: none; color: inherit; transition: color 0.2s;" onmouseover="this.style.color='var(--cyan)'" onmouseout="this.style.color='inherit'">{{ next_match.team2.name }}</a>
+                {% else %}
+                  TBD
+                {% endif %}
+              </div>
+            {% endif %}
+          </div>
+        </div>
+        <div style="text-align: center; margin-top: 16px; position: relative; z-index: 1;">
+          <a href="{{ url_for('tournaments.match_detail', mid=next_match.id) }}" class="btn btn-primary btn-sm btn-shine" style="min-width: 200px;">
+            {{ '<i class="fa-solid fa-circle" style="color:var(--red);"></i> Intră în Meci'|safe if next_match.status == 'live' else '<i class="fa-solid fa-eye"></i> Vezi Meciul'|safe }}
+          </a>
+        </div>
+      </div>
+      {% else %}
+      <div class="dash-card dash-empty">
+        <div class="dash-empty-icon"><i class="fa-solid fa-gamepad"></i></div>
+        <div class="dash-empty-title">Niciun meci programat</div>
+        <div class="dash-empty-text">Înscrie-te într-un turneu pentru a începe să joci.</div>
+        <a href="{{ url_for('tournaments.list_tournaments') }}" class="btn btn-ghost btn-sm">Caută Turnee</a>
+      </div>
+      {% endif %}
+
+      <!-- RECENT MATCHES -->
+      <div class="dash-card">
+        <div class="dash-card-header">
+          <span class="dash-card-title"><i class="fa-regular fa-clock"></i> Activitate Recentă</span>
+          <a href="{{ url_for('main.matches') }}" class="dash-card-link">Vezi toate →</a>
+        </div>
+        {% if recent_matches %}
+          {% for m in recent_matches %}
+            {% set is_win = m.winner_user_id == current_user.id or (m.tournament.type != 'solo' and m.winner_id in teams|map(attribute='id')|list) %}
+            <div class="dash-match-row">
+              <div class="dash-match-indicator {{ 'win' if is_win else 'loss' }}"></div>
+              <div class="dash-match-info">
+                <div class="dash-match-names">
+                  {% if m.tournament.type == 'solo' %}
+                    {% if m.user1 %}<a href="{{ url_for('main.profile', username=m.user1.username) }}" style="text-decoration: none; color: inherit;">{{ m.user1.username }}</a>{% else %}TBD{% endif %} vs 
+                    {% if m.user2 %}<a href="{{ url_for('main.profile', username=m.user2.username) }}" style="text-decoration: none; color: inherit;">{{ m.user2.username }}</a>{% else %}TBD{% endif %}
+                  {% else %}
+                    {% if m.team1 %}<a href="{{ url_for('teams.detail', id=m.team1.id) }}" style="text-decoration: none; color: inherit;">{{ m.team1.name }}</a>{% else %}TBD{% endif %} vs 
+                    {% if m.team2 %}<a href="{{ url_for('teams.detail', id=m.team2.id) }}" style="text-decoration: none; color: inherit;">{{ m.team2.name }}</a>{% else %}TBD{% endif %}
+                  {% endif %}
+                </div>
+                <div class="dash-match-tournament">{{ m.tournament.name }}</div>
+              </div>
+              <div class="dash-match-score">
+                <div class="dash-match-score-value">
+                  {% if m.score1 is not none and m.score2 is not none %}
+                    {{ m.score1 }} - {{ m.score2 }}
+                  {% else %}
+                    N/A
+                  {% endif %}
+                </div>
+                <div class="dash-match-score-date">{{ m.played_at.strftime('%d.%m.%Y') if m.played_at else '' }}</div>
+              </div>
+            </div>
+          {% endfor %}
+        {% else %}
+          <div class="dash-empty">
+            <div class="dash-empty-icon"><i class="fa-solid fa-box-open"></i></div>
+            <div class="dash-empty-text">Niciun meci jucat încă.</div>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- CHALLENGES ACTIVE -->
+      {% if pending_challenges %}
+      <div class="dash-card">
+        <div class="dash-card-header">
+          <span class="dash-card-title"><i class="fa-solid fa-crosshairs"></i> Provocări Active</span>
+          <span class="badge badge-purple">{{ pending_challenges|length }}</span>
+        </div>
+        {% for c in pending_challenges %}
+        <div class="dash-challenge">
+          <div class="dash-challenge-header">
+            <span class="dash-challenge-sender">{{ c.sender.username }} te provoacă!</span>
+            <span class="dash-challenge-game">{{ c.game|upper }}</span>
+          </div>
+          {% if c.message %}
+          <p style="font-size: 13px; color: var(--text2); margin-bottom: 4px;">„{{ c.message }}"</p>
+          {% endif %}
+          <div class="dash-challenge-actions">
+            <form method="POST" action="{{ url_for('main.respond_challenge', challenge_id=c.id, action='accept') }}" style="flex: 1;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+              <button type="submit" class="btn btn-success btn-sm" style="width: 100%;"><i class="fa-solid fa-check"></i> Acceptă</button>
+            </form>
+            <form method="POST" action="{{ url_for('main.respond_challenge', challenge_id=c.id, action='reject') }}" style="flex: 1;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+              <button type="submit" class="btn btn-danger btn-sm" style="width: 100%;"><i class="fa-solid fa-xmark"></i> Refuză</button>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+    </div>
+
+    <!-- ── COLUMN 3 (right sidebar) ── -->
+    <div style="display: flex; flex-direction: column; gap: 24px;">
+
+      <!-- PERFORMANCE DONUT -->
+      <div class="dash-card">
+        <div class="dash-card-header">
+          <span class="dash-card-title"><i class="fa-solid fa-chart-pie"></i> Performanță</span>
+        </div>
+        {% if total_matches > 0 %}
+        <div class="dash-donut-container">
+          <div class="dash-donut" style="background: conic-gradient(var(--green) 0% {{ winrate }}%, var(--red) {{ winrate }}% 100%);">
+            <div class="dash-donut-center">
+              <div class="dash-donut-value" style="color: {% if winrate >= 60 %}var(--green){% elif winrate >= 40 %}var(--orange){% else %}var(--red){% endif %};">{{ winrate }}%</div>
+              <div class="dash-donut-label">Winrate</div>
+            </div>
+          </div>
+          <div class="dash-donut-legend">
+            <div class="dash-donut-legend-item">
+              <div class="dash-donut-legend-dot" style="background: var(--green);"></div>
+              <span>{{ wins }} Victorii</span>
+            </div>
+            <div class="dash-donut-legend-item">
+              <div class="dash-donut-legend-dot" style="background: var(--red);"></div>
+              <span>{{ losses }} Înfrângeri</span>
+            </div>
+          </div>
+        </div>
+        {% else %}
+        <div class="dash-empty" style="padding: 20px;">
+          <div class="dash-empty-text">Joacă primul meci pentru a vedea statisticile.</div>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- MY TEAMS -->
+      <div class="dash-card">
+        <div class="dash-card-header">
+          <span class="dash-card-title"><i class="fa-solid fa-gamepad"></i> Echipele Mele</span>
+          <a href="{{ url_for('teams.create') }}" class="dash-card-link">+ Nouă</a>
+        </div>
+        {% if teams %}
+          {% for t in teams %}
+          <a href="{{ url_for('teams.detail', id=t.id) }}" class="dash-team">
+            <div class="dash-team-logo">
+              {% if t.logo_file and t.logo_file != 'default_team.png' %}
+                <img src="{{ url_for('static', filename='team_pics/' + t.logo_file) }}" alt="{{ t.name }}">
+              {% else %}
+                {{ t.tag[:2] }}
+              {% endif %}
+            </div>
+            <div class="dash-team-info">
+              <div class="dash-team-name">
+                {{ t.name }}
+                {% if t.is_verified %}<span class="dash-team-verified" title="Verificată">✓</span>{% endif %}
+              </div>
+              <div class="dash-team-game">{{ games[t.game].name if t.game in games else t.game }} · [{{ t.tag }}]</div>
+            </div>
+          </a>
+          {% endfor %}
+        {% else %}
+          <div class="dash-empty" style="padding: 16px;">
+            <div class="dash-empty-text">Nu faci parte din nicio echipă.</div>
+            <a href="{{ url_for('main.team_finder') }}" class="btn btn-ghost btn-sm" style="margin-top: 8px;">Caută Echipă</a>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- RECOMMENDED TOURNAMENTS -->
+      <div class="dash-card">
+        <div class="dash-card-header">
+          <span class="dash-card-title"><i class="fa-solid fa-trophy"></i> Turnee Noi</span>
+          <a href="{{ url_for('tournaments.list_tournaments') }}" class="dash-card-link">Vezi toate →</a>
+        </div>
+        {% if recommended_tournaments %}
+          {% for t in recommended_tournaments %}
+          <a href="{{ url_for('tournaments.detail', tid=t.id) }}" class="dash-tournament-item">
+            <div class="dash-tournament-name">{{ t.name }}</div>
+            <div class="dash-tournament-meta">
+              <span class="dash-tournament-prize">{{ t.prize_pool }} {{ t.currency or 'MDL' }}</span>
+              <span class="dash-tournament-slots">{{ t.participant_count() }}/{{ t.max_teams }}</span>
+            </div>
+          </a>
+          {% endfor %}
+        {% else %}
+          <div class="dash-empty" style="padding: 16px;">
+            <div class="dash-empty-text">Niciun turneu disponibil.</div>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- FRIENDS -->
+      <div class="dash-card">
+        <div class="dash-card-header">
+          <span class="dash-card-title"><i class="fa-solid fa-users"></i> Prieteni</span>
+          <a href="{{ url_for('main.profile', username=current_user.username) }}" class="dash-card-link">Vezi toți →</a>
+        </div>
+        {% if friends %}
+          {% for f in friends %}
+          <a href="{{ url_for('main.profile', username=f.username) }}" class="dash-friend-row" style="text-decoration: none; color: inherit;">
+            <div class="dash-friend-avatar">
+              {% if f.avatar_file and f.avatar_file != 'default_user.png' %}
+                <img src="{{ url_for('static', filename='profile_pics/' + f.avatar_file) }}" alt="{{ f.username }}">
+              {% else %}
+                {{ f.username[0].upper() }}
+              {% endif %}
+            </div>
+            <div class="dash-friend-info">
+              <div class="dash-friend-name">{{ f.username }}</div>
+              <div class="dash-friend-level">Nivel {{ f.level }}</div>
+            </div>
+            <span class="dash-friend-action" title="Provoacă la duel"><i class="fa-solid fa-crosshairs"></i></span>
+          </a>
+          {% endfor %}
+        {% else %}
+          <div class="dash-empty" style="padding: 16px;">
+            <div class="dash-empty-text">Nu ai prieteni încă. Explorează comunitatea!</div>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- ACHIEVEMENTS -->
+      {% if recent_achievements %}
+      <div class="dash-card">
+        <div class="dash-card-header">
+          <span class="dash-card-title"><i class="fa-solid fa-medal"></i> Achievements</span>
+          <a href="{{ url_for('main.profile', username=current_user.username) }}" class="dash-card-link">Vezi toate →</a>
+        </div>
+        {% for ua in recent_achievements %}
+        <div class="dash-achievement {% if ua.earned_at and (ua.earned_at.replace(tzinfo=none).__class__.__name__ == 'datetime') %}{% endif %}">
+          <div class="dash-achievement-icon">{{ ua.achievement.icon }}</div>
+          <div class="dash-achievement-info">
+            <div class="dash-achievement-name">{{ ua.achievement.name }}</div>
+            <div class="dash-achievement-desc">{{ ua.achievement.description }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <!-- ACTIVITY TIMELINE -->
+      {% if activities %}
+      <div class="dash-card">
+        <div class="dash-card-header">
+          <span class="dash-card-title">📰 Activitate</span>
+        </div>
+        <div class="dash-timeline">
+          {% for a in activities %}
+          <div class="dash-timeline-item">
+            <span class="dash-timeline-icon">{{ a.icon }}</span>
+            <span>{{ a.message|safe }}</span>
+            <div class="time">{{ a.time_ago() }}</div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+    </div>
+
+  </div><!-- end .dash-grid -->
+
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Counter animation for stat values
+  document.addEventListener('DOMContentLoaded', function() {
+    const counters = document.querySelectorAll('.dash-stat-value[data-count]');
+    counters.forEach(counter => {
+      const target = parseInt(counter.getAttribute('data-count'));
+      const suffix = counter.textContent.includes('%') ? '%' : '';
+      let current = 0;
+      const increment = Math.max(1, Math.ceil(target / 30));
+      const timer = setInterval(() => {
+        current += increment;
+        if (current >= target) {
+          current = target;
+          clearInterval(timer);
+        }
+        counter.textContent = current + suffix;
+      }, 30);
+    });
+
+    // Animate XP bar
+    const xpFill = document.querySelector('.dash-xp-fill');
+    if (xpFill) {
+      const width = xpFill.style.width;
+      xpFill.style.width = '0%';
+      setTimeout(() => {
+        xpFill.style.width = width;
+      }, 300);
+    }
+  });
+</script>
+{% endblock %}

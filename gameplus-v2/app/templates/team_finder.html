@@ -1,0 +1,467 @@
+{% extends 'base.html' %}
+{% block title %}Team Finder — GamePlus{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Premium Form & Card Design (Cyberpunk / Neon Aesthetic) */
+.tf-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    font-family: 'Outfit', sans-serif;
+}
+
+.tf-glass-panel {
+    background: rgba(10, 10, 20, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 20px;
+    padding: 25px;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    margin-bottom: 20px;
+}
+
+.tf-section-title {
+    font-size: 14px;
+    font-weight: 900;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.tf-input {
+    background: rgba(0,0,0,0.5) !important;
+    border: 1px solid rgba(255,255,255,0.1) !important;
+    border-radius: 12px !important;
+    color: white !important;
+    padding: 12px 16px !important;
+    font-size: 14px;
+    transition: all 0.3s ease !important;
+    width: 100%;
+    margin-bottom: 15px;
+}
+.tf-input:focus {
+    border-color: var(--cyan) !important;
+    box-shadow: 0 0 0 3px rgba(0,229,255,0.1) !important;
+    outline: none !important;
+}
+select.tf-input {
+    appearance: none;
+    cursor: pointer;
+}
+
+.tf-label {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+    display: block;
+}
+
+.btn-premium {
+    background: linear-gradient(135deg, var(--cyan), #0077ff);
+    border: none;
+    padding: 14px 24px;
+    border-radius: 12px;
+    color: white;
+    font-weight: 900;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    box-shadow: 0 10px 20px rgba(0,229,255,0.3);
+    transition: all 0.3s ease;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+}
+.btn-premium:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 15px 30px rgba(0,229,255,0.5);
+}
+
+.btn-ghost-premium {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: white;
+    padding: 14px 24px;
+    border-radius: 12px;
+    font-weight: 800;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    width: 100%;
+}
+.btn-ghost-premium:hover {
+    background: rgba(255,255,255,0.1);
+    border-color: rgba(255,255,255,0.2);
+}
+
+.btn-danger-premium {
+    background: rgba(239, 68, 68, 0.1);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    color: #ef4444;
+    padding: 14px 24px;
+    border-radius: 12px;
+    font-weight: 800;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    width: 100%;
+}
+.btn-danger-premium:hover {
+    background: rgba(239, 68, 68, 0.2);
+}
+
+/* Post Cards */
+.post-card {
+    background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(255,255,255,0.05);
+    border-radius: 16px;
+    padding: 25px;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+.post-card:hover {
+    background: rgba(255,255,255,0.02);
+    border-color: rgba(255,255,255,0.1);
+    transform: translateY(-5px);
+}
+.post-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 4px;
+    height: 100%;
+    background: var(--post-color);
+}
+
+.post-badge {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: white;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.avatar-wrapper {
+    width: 50px;
+    height: 50px;
+    border-radius: 12px;
+    background: #111;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    border: 1px solid rgba(255,255,255,0.1);
+}
+.avatar-wrapper img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.grid-layout {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 30px;
+}
+@media (max-width: 900px) {
+    .grid-layout {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="min-height: 85vh; padding: 40px 20px; position: relative;">
+  
+  <!-- Ambient background glow -->
+  <div style="position: absolute; top: 10%; right: 20%; width: 400px; height: 400px; background: var(--cyan); filter: blur(150px); opacity: 0.1; z-index: 0; pointer-events: none; border-radius: 50%;"></div>
+  
+  <div class="tf-container" style="position: relative; z-index: 1;">
+    
+    <div style="margin-bottom: 40px;">
+      <h1 style="font-size: 40px; font-weight: 900; color: white; text-transform: uppercase; letter-spacing: -1px; margin: 0 0 10px 0; display: flex; align-items: center; gap: 15px;">
+        <i class="fa-solid fa-magnifying-glass" style="color: var(--cyan);"></i> Team Finder
+      </h1>
+      <p style="color: var(--text2); font-size: 16px; margin: 0;">Recrutare Live — Găsește-ți echipa sau jucătorul ideal pentru a domina arena.</p>
+    </div>
+
+    <div class="grid-layout">
+      
+      <!-- LEFT COLUMN (Filters & Status) -->
+      <div>
+        <!-- My Status Card -->
+        <div class="tf-glass-panel">
+          <h3 class="tf-section-title"><i class="fa-solid fa-satellite-dish"></i> Statusul Tău</h3>
+          
+          <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 25px; background: rgba(0,255,102,0.05); border: 1px solid rgba(0,255,102,0.2); padding: 15px; border-radius: 12px;">
+            <div style="width: 12px; height: 12px; background: #00ff66; border-radius: 50%; box-shadow: 0 0 10px #00ff66;"></div>
+            <span style="font-weight: 800; color: white; font-size: 14px;">Activ în Recrutare</span>
+          </div>
+          
+          <button onclick="document.getElementById('createPostModal').style.display='grid'" class="btn-premium">
+            <i class="fa-solid fa-plus"></i> Postează un Anunț
+          </button>
+        </div>
+
+        <!-- Filters Card -->
+        <div class="tf-glass-panel">
+          <h3 class="tf-section-title"><i class="fa-solid fa-filter"></i> Filtrează Căutarea</h3>
+          
+          <form method="GET" action="{{ url_for('main.team_finder') }}">
+            <!-- Type Filter -->
+            <div>
+              <label class="tf-label">Tip Anunț</label>
+              <select name="post_type" class="tf-input">
+                <option value="all" style="background: #111;" {% if request.args.get('post_type') == 'all' or not request.args.get('post_type') %}selected{% endif %}>Toate Tipurile</option>
+                <option value="LFG" style="background: #111;" {% if request.args.get('post_type') == 'LFG' %}selected{% endif %}>Jucători caută Echipă (LFG)</option>
+                <option value="LFP" style="background: #111;" {% if request.args.get('post_type') == 'LFP' %}selected{% endif %}>Echipe caută Jucător (LFP)</option>
+              </select>
+            </div>
+
+            <!-- Game Filter -->
+            <div>
+              <label class="tf-label">Joc</label>
+              <select name="game" class="tf-input">
+                <option value="all" style="background: #111;" {% if request.args.get('game') == 'all' or not request.args.get('game') %}selected{% endif %}>Toate Jocurile</option>
+                {% for code, g in games.items() %}
+                  <option value="{{ code }}" style="background: #111;" {% if request.args.get('game') == code %}selected{% endif %}>{{ g.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+     
+            <!-- Role Filter -->
+            <div>
+              <label class="tf-label">Rol Specifc</label>
+              <select name="role" class="tf-input">
+                <option value="all" style="background: #111;" {% if request.args.get('role') == 'all' or not request.args.get('role') %}selected{% endif %}>Toate Rolurile</option>
+                <option value="Sniper" style="background: #111;" {% if request.args.get('role') == 'Sniper' %}selected{% endif %}>Sniper / AWP</option>
+                <option value="IGL" style="background: #111;" {% if request.args.get('role') == 'IGL' %}selected{% endif %}>In-Game Leader (IGL)</option>
+                <option value="Support" style="background: #111;" {% if request.args.get('role') == 'Support' %}selected{% endif %}>Support</option>
+                <option value="Entry" style="background: #111;" {% if request.args.get('role') == 'Entry' %}selected{% endif %}>Entry Fragger</option>
+              </select>
+            </div>
+     
+            <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 10px;">
+              <button type="submit" class="btn-ghost-premium">Aplică Filtre</button>
+              
+              {% if request.args.get('game') and request.args.get('game') != 'all' or request.args.get('role') and request.args.get('role') != 'all' or request.args.get('post_type') and request.args.get('post_type') != 'all' %}
+                <a href="{{ url_for('main.team_finder') }}" class="btn-danger-premium">Resetează Filtre</a>
+              {% endif %}
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN (Feed) -->
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; background: rgba(0,0,0,0.3); padding: 15px 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.05);">
+          <h3 style="font-size: 16px; font-weight: 900; text-transform: uppercase; color: white; letter-spacing: 1px; margin: 0;"><i class="fa-solid fa-list-ul" style="margin-right: 10px; color: var(--cyan);"></i> Anunțuri Recente</h3>
+          <span style="font-size: 12px; font-weight: 800; color: var(--text2); background: rgba(255,255,255,0.1); padding: 4px 10px; border-radius: 20px;">{{ posts|length }} rezultate</span>
+        </div>
+
+        <!-- Feed Container -->
+        <div style="display: grid; gap: 20px;">
+          
+          {% if posts %}
+            {% for post in posts %}
+              {% set p_color = 'var(--cyan)' if post.post_type == 'LFG' else '#ff0055' %}
+              <div class="post-card" style="--post-color: {{ p_color }};">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 15px; flex-wrap: wrap;">
+                  
+                  <div style="display: flex; gap: 15px; align-items: center;">
+                    <!-- Avatar / Logo -->
+                    {% if post.post_type == 'LFP' and post.team %}
+                      <div class="avatar-wrapper">
+                        {% if post.team.logo_file and post.team.logo_file != 'default_team.png' %}
+                           <img src="{{ url_for('static', filename='team_pics/' + post.team.logo_file) }}" alt="Team Logo">
+                        {% else %}
+                           <span style="font-weight: 900; font-size: 18px; color: white;">{{ post.team.name[:2]|upper }}</span>
+                        {% endif %}
+                      </div>
+                    {% else %}
+                      <div class="avatar-wrapper">
+                        {% if post.user.avatar_file and post.user.avatar_file != 'default_user.png' %}
+                          <img src="{{ url_for('static', filename='profile_pics/' + post.user.avatar_file) }}" alt="Avatar">
+                        {% else %}
+                          <span style="font-weight: 900; font-size: 18px; color: white;">{{ post.user.username[0].upper() }}</span>
+                        {% endif %}
+                      </div>
+                    {% endif %}
+                    
+                    <div>
+                      <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 5px;">
+                        <span style="font-weight: 900; color: white; font-size: 18px;">
+                          {% if post.post_type == 'LFP' and post.team %}
+                            {{ post.team.name }}
+                          {% else %}
+                            {{ post.user.username }}
+                          {% endif %}
+                        </span>
+                        {% if post.post_type == 'LFG' %}
+                          <span style="background: linear-gradient(135deg, #ffd700, #ffaa00); color: #000; font-size: 10px; font-weight: 900; padding: 2px 6px; border-radius: 4px; text-transform: uppercase;">Nvl. {{ post.user.level }}</span>
+                        {% endif %}
+                      </div>
+                      <div style="font-size: 12px; color: var(--text3); font-weight: 600;"><i class="fa-regular fa-clock"></i> Postat {{ post.created_at.strftime('%d.%m.%Y %H:%M') }}</div>
+                    </div>
+                  </div>
+                  
+                  <div style="background: rgba(255,255,255,0.05); border: 1px solid {{ p_color }}; color: {{ p_color }}; padding: 6px 12px; border-radius: 8px; font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; display: inline-flex; align-items: center; gap: 8px;">
+                    {% if post.post_type == 'LFG' %}<i class="fa-solid fa-user"></i> Jucător (LFG){% else %}<i class="fa-solid fa-users"></i> Echipă (LFP){% endif %}
+                  </div>
+                </div>
+
+                <div style="margin-top: 20px; padding-left: 65px;">
+                  <div style="display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;">
+                    <span class="post-badge"><i class="fa-solid fa-gamepad" style="color: var(--cyan);"></i> {{ games[post.game].name if post.game in games else post.game }}</span>
+                    {% if post.role %}
+                      <span class="post-badge"><i class="fa-solid fa-crosshairs" style="color: #ffaa00;"></i> {{ post.role }}</span>
+                    {% endif %}
+                  </div>
+                  <p style="font-size: 15px; color: var(--text2); line-height: 1.6; margin: 0;">{{ post.description }}</p>
+                </div>
+
+                <div style="margin-top: 25px; padding-left: 65px; display: flex; gap: 10px; flex-wrap: wrap;">
+                  {% if post.post_type == 'LFG' %}
+                    <a href="{{ url_for('main.profile', username=post.user.username) }}" class="btn-ghost-premium" style="width: auto; padding: 8px 16px; font-size: 12px;">Vezi Profil</a>
+                    {% if current_user.id != post.user_id %}
+                      <button onclick="openMessageModal({{ post.user_id }}, '{{ post.user.username }}')" class="btn-premium" style="width: auto; padding: 8px 16px; font-size: 12px;"><i class="fa-solid fa-comment-dots"></i> Scrie-i</button>
+                    {% endif %}
+                  {% else %}
+                    <a href="{{ url_for('teams.detail', id=post.team_id) if post.team_id else '#' }}" class="btn-ghost-premium" style="width: auto; padding: 8px 16px; font-size: 12px;">Vezi Echipă</a>
+                    {% if current_user.id != post.user_id %}
+                      <form action="{{ url_for('main.apply_team', team_id=post.team_id) }}" method="POST" style="display: inline;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn-premium" style="background: linear-gradient(135deg, #ff0055, #cc0044); box-shadow: 0 5px 15px rgba(255,0,85,0.3); width: auto; padding: 8px 16px; font-size: 12px;"><i class="fa-solid fa-paper-plane"></i> Aplică</button>
+                      </form>
+                      {% if post.team %}
+                        <button onclick="openMessageModal({{ post.team.owner_id }}, '{{ post.team.name }}')" class="btn-ghost-premium" style="width: auto; padding: 8px 16px; font-size: 12px;"><i class="fa-solid fa-comment-dots"></i> Scrie Admin</button>
+                      {% endif %}
+                    {% endif %}
+                  {% endif %}
+                </div>
+              </div>
+            {% endfor %}
+          {% else %}
+            <div style="background: rgba(255,255,255,0.02); border: 1px dashed rgba(255,255,255,0.1); border-radius: 16px; padding: 40px 20px; text-align: center;">
+              <i class="fa-solid fa-ghost" style="font-size: 48px; color: var(--text3); margin-bottom: 20px;"></i>
+              <p style="color: var(--text2); font-size: 16px; margin: 0;">Niciun anunț momentan.<br>Fii primul care postează și găsește-ți coechipierii!</p>
+            </div>
+          {% endif %}
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Modal Creare Anunț -->
+<div id="createPostModal" style="display: none; position: fixed; inset: 0; background: rgba(5,5,8,0.9); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); z-index: 1000; place-items: center; padding: 20px;">
+  <div class="tf-glass-panel" style="width: 100%; max-width: 500px; position: relative; margin: 0; animation: modalPop 0.3s ease-out;">
+    <button onclick="document.getElementById('createPostModal').style.display='none'" style="position: absolute; top: 20px; right: 20px; background: rgba(255,255,255,0.1); border: none; color: white; width: 32px; height: 32px; border-radius: 8px; cursor: pointer; display: grid; place-items: center; transition: background 0.2s;"><i class="fa-solid fa-xmark"></i></button>
+    
+    <h2 style="font-size: 24px; font-weight: 900; color: white; margin-bottom: 30px; text-transform: uppercase; letter-spacing: 1px;">Postează <span style="color: var(--cyan);">Anunț</span></h2>
+    
+    <form action="{{ url_for('main.create_recruitment_post') }}" method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      
+      <div>
+        <label class="tf-label">Tip Anunț *</label>
+        <select name="post_type" class="tf-input" required>
+          <option value="LFG" style="background: #111;">Jucător caut Echipă (LFG)</option>
+          <option value="LFP" style="background: #111;">Echipă căutăm Jucător (LFP)</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="tf-label">Joc *</label>
+        <select name="game" class="tf-input" required>
+          {% for code, g in games.items() %}
+            <option value="{{ code }}" style="background: #111;">{{ g.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label class="tf-label">Rol (Opțional)</label>
+        <input type="text" name="role" class="tf-input" placeholder="Ex: Sniper, IGL, Support">
+      </div>
+
+      <div style="margin-bottom: 30px;">
+        <label class="tf-label">Descriere / Mesaj *</label>
+        <textarea name="description" rows="4" class="tf-input" placeholder="Descrie ce cauți sau ce oferi (experiență, program, cerințe)..." style="resize: vertical;" required></textarea>
+      </div>
+
+      <button type="submit" class="btn-premium">Postează Anunțul <i class="fa-solid fa-paper-plane"></i></button>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Trimite Mesaj -->
+<div id="messageModal" style="display: none; position: fixed; inset: 0; background: rgba(5,5,8,0.9); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); z-index: 1000; place-items: center; padding: 20px;">
+  <div class="tf-glass-panel" style="width: 100%; max-width: 500px; position: relative; margin: 0; animation: modalPop 0.3s ease-out;">
+    <button onclick="document.getElementById('messageModal').style.display='none'" style="position: absolute; top: 20px; right: 20px; background: rgba(255,255,255,0.1); border: none; color: white; width: 32px; height: 32px; border-radius: 8px; cursor: pointer; display: grid; place-items: center; transition: background 0.2s;"><i class="fa-solid fa-xmark"></i></button>
+    
+    <h2 style="font-size: 20px; font-weight: 900; color: white; margin-bottom: 30px; text-transform: uppercase; letter-spacing: 1px;">Trimite mesaj lui <span id="messageRecipientName" style="color: var(--cyan);"></span></h2>
+    
+    <form id="messageForm" action="" method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      
+      <div style="margin-bottom: 30px;">
+        <label class="tf-label">Mesajul tău</label>
+        <textarea name="message" rows="5" class="tf-input" placeholder="Salut! Am văzut anunțul tău pe Team Finder și sunt interesat..." style="resize: vertical;" required></textarea>
+      </div>
+
+      <button type="submit" class="btn-premium">Trimite Mesajul <i class="fa-solid fa-paper-plane"></i></button>
+    </form>
+  </div>
+</div>
+
+<style>
+@keyframes modalPop {
+  0% { transform: scale(0.95); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+</style>
+
+<script>
+function openMessageModal(recipientId, name) {
+    document.getElementById('messageForm').action = '/send-message/' + recipientId;
+    document.getElementById('messageRecipientName').innerText = name;
+    document.getElementById('messageModal').style.display = 'grid';
+}
+</script>
+{% endblock %}

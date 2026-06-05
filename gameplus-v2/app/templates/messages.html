@@ -1,0 +1,628 @@
+{% extends "base.html" %}
+{% block title %}Mesaje - GamePlus{% endblock %}
+
+{% block content %}
+<style>
+  /* Premium Glassmorphism Chat Design */
+  .messages-wrapper {
+    padding: 20px 0;
+    min-height: calc(100vh - 100px);
+    display: flex;
+    justify-content: center;
+  }
+  
+  .messages-glass-container {
+    width: 100%;
+    max-width: 1200px;
+    height: 80vh;
+    background: rgba(10, 10, 20, 0.6);
+    border: 1px solid rgba(0, 229, 255, 0.15);
+    border-radius: 20px;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255,255,255,0.05);
+    display: grid;
+    grid-template-columns: 350px 1fr;
+    overflow: hidden;
+  }
+
+  @media (max-width: 768px) {
+    .messages-glass-container {
+      grid-template-columns: 1fr;
+      height: calc(100vh - 120px);
+      border-radius: 12px;
+    }
+    .conversations-panel {
+      display: {% if chat_partner %}none{% else %}flex{% endif %};
+    }
+    .chat-panel {
+      display: {% if chat_partner %}flex{% else %}none{% endif %};
+    }
+  }
+
+  /* Left Panel: Inbox */
+  .conversations-panel {
+    background: rgba(0, 0, 0, 0.3);
+    border-right: 1px solid rgba(255, 255, 255, 0.05);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .inbox-header {
+    padding: 24px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .inbox-header h2 {
+    font-size: 22px;
+    font-weight: 900;
+    margin: 0;
+    background: linear-gradient(135deg, #fff, #aaa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: 1px;
+  }
+
+  .convo-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px;
+  }
+
+  .convo-list::-webkit-scrollbar {
+    width: 6px;
+  }
+  .convo-list::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,0.1);
+    border-radius: 10px;
+  }
+
+  .convo-card {
+    display: flex;
+    align-items: center;
+    padding: 16px;
+    margin-bottom: 8px;
+    border-radius: 12px;
+    text-decoration: none;
+    color: white;
+    background: transparent;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    border: 1px solid transparent;
+  }
+
+  .convo-card:hover {
+    background: rgba(255, 255, 255, 0.03);
+    transform: translateX(5px);
+  }
+
+  .convo-card.active {
+    background: linear-gradient(90deg, rgba(0, 229, 255, 0.1) 0%, transparent 100%);
+    border-left: 3px solid var(--cyan);
+    border-radius: 0 12px 12px 0;
+  }
+
+  .avatar-ring {
+    position: relative;
+    margin-right: 15px;
+  }
+
+  .avatar-ring img, .avatar-ring .avatar-placeholder {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    object-fit: cover;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+  }
+
+  .avatar-placeholder {
+    background: linear-gradient(135deg, #1a1a2e, #0a0a15);
+    border: 1px solid rgba(0,229,255,0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 20px;
+    color: var(--cyan);
+  }
+
+  .convo-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .convo-top {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    align-items: center;
+  }
+
+  .convo-name {
+    font-size: 16px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .convo-time {
+    color: var(--text3);
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .convo-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .convo-preview {
+    color: var(--text2);
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 180px;
+  }
+
+  .unread-badge {
+    background: var(--cyan);
+    color: #000;
+    border-radius: 12px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 900;
+    box-shadow: 0 0 10px rgba(0,229,255,0.4);
+  }
+
+  /* Right Panel: Chat Area */
+  .chat-panel {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  .chat-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    background: rgba(0, 0, 0, 0.2);
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+    z-index: 10;
+  }
+
+  .back-btn {
+    display: none;
+    color: var(--cyan);
+    text-decoration: none;
+    font-size: 20px;
+    transition: transform 0.2s;
+  }
+  .back-btn:hover { transform: translateX(-3px); }
+  @media (max-width: 768px) { .back-btn { display: block; } }
+
+  .chat-header-info {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .chat-header-name {
+    color: white;
+    text-decoration: none;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+  }
+
+  .chat-header-status {
+    font-size: 12px;
+    color: var(--cyan);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .chat-header-status::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    background: var(--cyan);
+    border-radius: 50%;
+    box-shadow: 0 0 5px var(--cyan);
+  }
+
+  .chat-messages-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 30px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    scroll-behavior: smooth;
+  }
+  .chat-messages-area::-webkit-scrollbar { width: 6px; }
+  .chat-messages-area::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.05); border-radius: 10px; }
+
+  .message-wrapper {
+    display: flex;
+    flex-direction: column;
+    max-width: 75%;
+    animation: fadeIn 0.3s ease forwards;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .message-wrapper.sent {
+    align-self: flex-end;
+    align-items: flex-end;
+  }
+
+  .message-wrapper.received {
+    align-self: flex-start;
+    align-items: flex-start;
+  }
+
+  .message-bubble {
+    padding: 14px 20px;
+    font-size: 15px;
+    line-height: 1.5;
+    position: relative;
+    word-break: break-word;
+  }
+
+  .message-wrapper.sent .message-bubble {
+    background: linear-gradient(135deg, var(--cyan), #00b3cc);
+    color: #000;
+    font-weight: 600;
+    border-radius: 20px 20px 4px 20px;
+    box-shadow: 0 4px 15px rgba(0,229,255,0.2);
+  }
+
+  .message-wrapper.received .message-bubble {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #fff;
+    border-radius: 20px 20px 20px 4px;
+    backdrop-filter: blur(10px);
+  }
+
+  /* Shop Message Themes */
+  .message-bubble.theme-cs {
+    background: linear-gradient(135deg, #1f2022, #313539) !important;
+    border: 1px solid #d49524 !important;
+    color: #fff !important;
+    box-shadow: 0 4px 15px rgba(212, 149, 36, 0.2) !important;
+  }
+  .message-bubble.theme-pubg {
+    background: linear-gradient(135deg, #1c1c1c, #2a2a2a) !important;
+    border: 1px solid #f2a900 !important;
+    color: #fff !important;
+    box-shadow: 0 4px 15px rgba(242, 169, 0, 0.2) !important;
+    border-radius: 4px !important; /* more rugged */
+  }
+  .message-bubble.theme-eafc {
+    background: linear-gradient(135deg, #0e2b1d, #14402a) !important;
+    border: 1px solid #00ff66 !important;
+    color: #fff !important;
+    box-shadow: 0 4px 15px rgba(0, 255, 102, 0.2) !important;
+  }
+
+  .message-time {
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 6px;
+    padding: 0 4px;
+  }
+
+  .chat-input-container {
+    padding: 24px;
+    background: rgba(0, 0, 0, 0.3);
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+  }
+
+  .chat-form {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 999px;
+    padding: 8px 8px 8px 24px;
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+
+  .chat-form:focus-within {
+    border-color: rgba(0,229,255,0.5);
+    box-shadow: 0 0 20px rgba(0,229,255,0.1);
+  }
+
+  .chat-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: white;
+    font-size: 15px;
+    outline: none;
+    font-family: inherit;
+  }
+  .chat-input::placeholder { color: var(--text3); }
+
+  .chat-submit {
+    background: var(--cyan);
+    color: #000;
+    border: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    font-size: 16px;
+    transition: all 0.3s;
+  }
+  .chat-submit:hover {
+    transform: scale(1.08) rotate(-10deg);
+    box-shadow: 0 0 15px rgba(0,229,255,0.4);
+  }
+
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: var(--text3);
+    text-align: center;
+    padding: 40px;
+  }
+  .empty-state-icon {
+    font-size: 80px;
+    background: linear-gradient(135deg, var(--cyan), var(--purple));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 24px;
+    filter: drop-shadow(0 10px 20px rgba(0,0,0,0.5));
+    animation: float 6s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+    100% { transform: translateY(0); }
+  }
+  .chat-sticker { font-size: 46px; line-height: 1.1; display: inline-block; }
+  .chat-picker {
+    background: rgba(20,20,30,0.97); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 14px; padding: 12px; margin-bottom: 10px; max-height: 220px; overflow-y: auto;
+  }
+  .picker-tabs { display: flex; gap: 8px; margin-bottom: 10px; }
+  .picker-tab {
+    background: rgba(255,255,255,0.05); border: none; color: var(--text3);
+    padding: 6px 14px; border-radius: 8px; cursor: pointer; font-weight: 600;
+  }
+  .picker-tab.active { background: var(--accent, #00e5ff); color: #000; }
+  .picker-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+  .picker-emoji, .picker-sticker {
+    background: rgba(255,255,255,0.04); border: none; border-radius: 8px;
+    cursor: pointer; padding: 6px;
+  }
+  .picker-emoji { font-size: 22px; }
+  .picker-sticker { font-size: 30px; }
+  .picker-emoji:hover, .picker-sticker:hover { background: rgba(255,255,255,0.12); }
+  .chat-picker-btn {
+    background: transparent; border: none; color: var(--text3);
+    font-size: 20px; cursor: pointer; padding: 0 8px;
+  }
+</style>
+
+<div class="container">
+  <div class="messages-wrapper">
+    <div class="messages-glass-container">
+      
+      <!-- INBOX PANEL -->
+      <div class="conversations-panel">
+        <div class="inbox-header">
+          <h2>Inbox</h2>
+          <i class="fa-solid fa-envelope-open-text" style="color: var(--text3); font-size: 18px;"></i>
+        </div>
+        
+        <div class="convo-list">
+          {% if conversations %}
+            {% for c in conversations %}
+              <a href="{{ url_for('main.messages', user=c.user.username) }}" class="convo-card {% if chat_partner and chat_partner.id == c.user.id %}active{% endif %}">
+                <div class="avatar-ring">
+                  {% if c.user.avatar_file and c.user.avatar_file != 'default_user.png' %}
+                    <img src="{{ url_for('static', filename='profile_pics/' + c.user.avatar_file) }}">
+                  {% else %}
+                    <div class="avatar-placeholder">{{ c.user.username[0].upper() }}</div>
+                  {% endif %}
+                </div>
+                
+                <div class="convo-info">
+                  <div class="convo-top">
+                    <span class="convo-name">{{ c.user.username }}</span>
+                    <span class="convo-time">{{ c.last_message.created_at.strftime('%H:%M') }}</span>
+                  </div>
+                  <div class="convo-bottom">
+                    <span class="convo-preview">
+                      {% if c.last_message.sender_id == current_user.id %}Tu: {% endif %}
+                      {{ c.last_message.message }}
+                    </span>
+                    {% if c.unread > 0 %}
+                      <span class="unread-badge">{{ c.unread }}</span>
+                    {% endif %}
+                  </div>
+                </div>
+              </a>
+            {% endfor %}
+          {% else %}
+            <div style="padding: 40px 20px; text-align: center; color: var(--text3);">
+              <i class="fa-regular fa-comment-dots" style="font-size: 40px; margin-bottom: 15px; opacity: 0.5;"></i>
+              <p>Inboxul tău este gol.<br>Începe o discuție de pe profilul unui jucător!</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- CHAT PANEL -->
+      <div class="chat-panel">
+        {% if chat_partner %}
+          <div class="chat-header">
+            <a href="{{ url_for('main.messages') }}" class="back-btn"><i class="fa-solid fa-chevron-left"></i></a>
+            <div class="avatar-ring">
+              {% if chat_partner.avatar_file and chat_partner.avatar_file != 'default_user.png' %}
+                <img src="{{ url_for('static', filename='profile_pics/' + chat_partner.avatar_file) }}" style="width: 46px; height: 46px;">
+              {% else %}
+                <div class="avatar-placeholder" style="width: 46px; height: 46px; font-size: 18px;">{{ chat_partner.username[0].upper() }}</div>
+              {% endif %}
+            </div>
+            <div class="chat-header-info">
+              <a href="{{ url_for('main.profile', username=chat_partner.username) }}" class="chat-header-name">
+                {{ chat_partner.username }}
+              </a>
+              <span class="chat-header-status">Online pe GamePlus</span>
+            </div>
+          </div>
+          
+          <div class="chat-messages-area" id="chatBox">
+            <div style="text-align: center; margin-bottom: 30px;">
+              <span style="background: rgba(255,255,255,0.05); padding: 6px 16px; border-radius: 20px; font-size: 12px; color: var(--text3);">
+                Începutul conversației
+              </span>
+            </div>
+            
+            {% for msg in chat_messages %}
+              <div class="message-wrapper {% if msg.sender_id == current_user.id %}sent{% else %}received{% endif %}">
+                <div class="message-bubble {{ msg.sender.message_theme if msg.sender.message_theme else '' }}">{{ msg.message | chat_render }}</div>
+                <div class="message-time">{{ msg.created_at.strftime('%d %b, %H:%M') }}</div>
+              </div>
+            {% endfor %}
+          </div>
+          
+          <div class="chat-input-container">
+            <div id="chatPicker" class="chat-picker" style="display:none;">
+              <div class="picker-tabs">
+                <button type="button" class="picker-tab active" data-tab="emoji" onclick="switchPicker('emoji')">Emoji</button>
+                <button type="button" class="picker-tab" data-tab="sticker" onclick="switchPicker('sticker')">Stickere</button>
+              </div>
+              <div id="pickerEmoji" class="picker-grid">
+                {% for e in chat_emojis %}
+                  <button type="button" class="picker-emoji" onclick="insertEmoji('{{ e }}')">{{ e }}</button>
+                {% endfor %}
+              </div>
+              <div id="pickerSticker" class="picker-grid" style="display:none;">
+                {% if chat_stickers %}
+                  {% for s in chat_stickers %}
+                    <button type="button" class="picker-sticker" onclick="sendSticker('{{ s.code }}')" title="{{ s.code }}">{{ s.emoji }}</button>
+                  {% endfor %}
+                {% else %}
+                  <span style="color: var(--text3); font-size: 13px; padding: 10px;">Nu deții stickere. Cumpără din <a href="{{ url_for('shop.index') }}" style="color: var(--accent);">Magazin</a>.</span>
+                {% endif %}
+              </div>
+            </div>
+            <form action="{{ url_for('main.send_direct_message') }}" method="POST" class="chat-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+              <input type="hidden" name="receiver" value="{{ chat_partner.username }}">
+              <button type="button" class="chat-picker-btn" onclick="togglePicker()" title="Emoji & stickere"><i class="fa-regular fa-face-smile"></i></button>
+              
+              <label for="mediaUpload" class="chat-picker-btn" style="cursor: pointer;" title="Atașează o imagine sau un video">
+                <i class="fa-solid fa-paperclip"></i>
+              </label>
+              <input type="file" id="mediaUpload" accept="image/*,video/*" style="display:none;" onchange="uploadMedia(this)">
+              
+              <input type="text" id="chatInput" name="message" class="chat-input" placeholder="Scrie un mesaj către {{ chat_partner.username }}..." required autocomplete="off" autofocus>
+              <button type="submit" class="chat-submit" id="chatSubmitBtn"><i class="fa-solid fa-paper-plane"></i></button>
+            </form>
+            <form id="stickerForm" action="{{ url_for('main.send_direct_message') }}" method="POST" style="display:none;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+              <input type="hidden" name="receiver" value="{{ chat_partner.username }}">
+              <input type="hidden" id="stickerMessage" name="message" value="">
+            </form>
+          </div>
+        {% else %}
+          <div class="empty-state">
+            <div class="empty-state-icon"><i class="fa-brands fa-rocketchat"></i></div>
+            <h2 style="font-size: 28px; color: white; margin-bottom: 10px;">Alege o Conversație</h2>
+            <p style="font-size: 15px; max-width: 300px; line-height: 1.6;">Conectează-te cu echipa ta sau discută strategii cu alți jucători de pe platformă.</p>
+          </div>
+        {% endif %}
+      </div>
+      
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function() {
+    const chatBox = document.getElementById("chatBox");
+    if (chatBox) {
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+  });
+
+  function togglePicker() {
+    const p = document.getElementById('chatPicker');
+    if (p) p.style.display = (p.style.display === 'none' || !p.style.display) ? 'block' : 'none';
+  }
+  function switchPicker(tab) {
+    document.querySelectorAll('.picker-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+    document.getElementById('pickerEmoji').style.display = tab === 'emoji' ? 'flex' : 'none';
+    document.getElementById('pickerSticker').style.display = tab === 'sticker' ? 'flex' : 'none';
+  }
+  function insertEmoji(e) {
+    const input = document.getElementById('chatInput');
+    if (input) { input.value += e; input.focus(); }
+  }
+  function sendSticker(code) {
+    document.getElementById('stickerMessage').value = '[sticker:' + code + ']';
+    document.getElementById('stickerForm').submit();
+  }
+  
+  async function uploadMedia(input) {
+    if (!input.files || input.files.length === 0) return;
+    const file = input.files[0];
+    const formData = new FormData();
+    formData.append('media', file);
+    
+    // Disable inputs while uploading
+    const textInput = document.getElementById('chatInput');
+    const submitBtn = document.getElementById('chatSubmitBtn');
+    textInput.placeholder = "Se încarcă...";
+    textInput.disabled = true;
+    submitBtn.disabled = true;
+    
+    try {
+      const res = await fetch('/api/v1/chat/upload', {
+        method: 'POST',
+        body: formData
+      });
+      const data = await res.json();
+      if (data.status === 'success') {
+        const mediaTag = `[MEDIA:${data.data.type}:${data.data.url}]`;
+        document.getElementById('stickerMessage').value = mediaTag;
+        document.getElementById('stickerForm').submit();
+      } else {
+        alert(data.message || 'Eroare la încărcarea fișierului.');
+        textInput.placeholder = "Scrie un mesaj...";
+        textInput.disabled = false;
+        submitBtn.disabled = false;
+      }
+    } catch (err) {
+      console.error(err);
+      alert('A apărut o eroare la conexiune.');
+      textInput.placeholder = "Scrie un mesaj...";
+      textInput.disabled = false;
+      submitBtn.disabled = false;
+    }
+    input.value = ''; // reset file input
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,237 @@
+{% extends 'admin/layout.html' %}
+
+{% block title %}Creare Echipă Nouă - Admin{% endblock %}
+
+{% block admin_content %}
+
+<!-- PAGE HEADER -->
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px;">
+  <div>
+    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px;">
+      <a href="{{ url_for('admin.admin_teams') }}" style="color: var(--text3); text-decoration: none; font-size: 13px; display: flex; align-items: center; gap: 6px; transition: color 0.2s;" onmouseover="this.style.color='var(--cyan)'" onmouseout="this.style.color='var(--text3)'">
+        <i class="fa-solid fa-chevron-left" style="font-size: 11px;"></i> Echipe
+      </a>
+      <span style="color: rgba(255,255,255,0.15);">/</span>
+      <span style="color: var(--cyan); font-size: 13px; font-weight: 600;">Echipă Nouă</span>
+    </div>
+    <h1 style="font-size: 28px; font-weight: 900; color: white; margin: 0; display: flex; align-items: center; gap: 14px; text-transform: uppercase; letter-spacing: 1px;">
+      <div style="width: 46px; height: 46px; border-radius: 12px; background: linear-gradient(135deg, rgba(0,229,255,0.2), rgba(0,119,255,0.2)); border: 1px solid rgba(0,229,255,0.3); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 20px rgba(0,229,255,0.2);">
+        <i class="fa-solid fa-shield-halved" style="color: var(--cyan);"></i>
+      </div>
+      Creare Echipă
+    </h1>
+  </div>
+</div>
+
+<!-- FORM CARD -->
+<form action="{{ url_for('admin.admin_create_team') }}" method="post" enctype="multipart/form-data" id="create-team-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <div style="display: grid; grid-template-columns: 1fr 360px; gap: 24px; align-items: start;">
+
+    <!-- LEFT: MAIN FIELDS -->
+    <div style="display: flex; flex-direction: column; gap: 20px;">
+
+      <!-- Identitate -->
+      <div style="background: rgba(10,10,20,0.7); border: 1px solid rgba(255,255,255,0.06); border-radius: 16px; padding: 28px; backdrop-filter: blur(10px); box-shadow: 0 10px 40px rgba(0,0,0,0.4);">
+        <h3 style="font-size: 13px; font-weight: 700; color: var(--cyan); text-transform: uppercase; letter-spacing: 2px; margin: 0 0 22px 0; display: flex; align-items: center; gap: 8px;">
+          <i class="fa-solid fa-id-badge"></i> Identitate Echipă
+        </h3>
+
+        <div style="display: grid; grid-template-columns: 1fr 160px; gap: 16px;">
+          <!-- Nume -->
+          <div>
+            <label style="display: block; font-size: 12px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;">
+              Nume Echipă <span style="color: #f87171;">*</span>
+            </label>
+            <div style="position: relative;">
+              <i class="fa-solid fa-shield-halved" style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text3); font-size: 14px; pointer-events: none;"></i>
+              <input type="text" name="name" required placeholder="ex: Team Phoenix"
+                     style="width: 100%; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 13px 14px 13px 40px; color: white; font-size: 15px; font-weight: 600; outline: none; box-sizing: border-box; transition: border-color 0.2s, box-shadow 0.2s;"
+                     onfocus="this.style.borderColor='var(--cyan)';this.style.boxShadow='0 0 0 3px rgba(0,229,255,0.1)';"
+                     onblur="this.style.borderColor='rgba(255,255,255,0.1)';this.style.boxShadow='none';">
+            </div>
+          </div>
+
+          <!-- Tag -->
+          <div>
+            <label style="display: block; font-size: 12px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;">
+              Tag <span style="color: #f87171;">*</span>
+            </label>
+            <input type="text" name="tag" required placeholder="ex: PHX" maxlength="6"
+                   style="width: 100%; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 13px 14px; color: var(--cyan); font-size: 15px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; outline: none; box-sizing: border-box; transition: border-color 0.2s, box-shadow 0.2s; text-align: center;"
+                   oninput="this.value=this.value.toUpperCase()"
+                   onfocus="this.style.borderColor='var(--cyan)';this.style.boxShadow='0 0 0 3px rgba(0,229,255,0.1)';"
+                   onblur="this.style.borderColor='rgba(255,255,255,0.1)';this.style.boxShadow='none';">
+          </div>
+        </div>
+      </div>
+
+      <!-- Joc -->
+      <div style="background: rgba(10,10,20,0.7); border: 1px solid rgba(255,255,255,0.06); border-radius: 16px; padding: 28px; backdrop-filter: blur(10px); box-shadow: 0 10px 40px rgba(0,0,0,0.4);">
+        <h3 style="font-size: 13px; font-weight: 700; color: var(--cyan); text-transform: uppercase; letter-spacing: 2px; margin: 0 0 18px 0; display: flex; align-items: center; gap: 8px;">
+          <i class="fa-solid fa-gamepad"></i> Joc
+        </h3>
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;" id="game-grid">
+          {% for slug, info in games.items() %}
+          <label style="cursor: pointer;">
+            <input type="radio" name="game" value="{{ slug }}" style="display:none;" {% if loop.first %}checked{% endif %}>
+            <div class="game-option {% if loop.first %}selected{% endif %}"
+                 data-color="{{ info.color }}"
+                 style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 12px 8px; text-align: center; transition: all 0.2s; {% if loop.first %}border-color: {{ info.color }}; background: {{ info.color }}18; box-shadow: 0 0 15px {{ info.color }}30;{% endif %}">
+              <i class="{{ info.icon }}" style="font-size: 18px; color: {{ info.color }}; margin-bottom: 6px; display: block;"></i>
+              <div style="font-size: 11px; font-weight: 700; color: white; line-height: 1.2;">{{ info.name }}</div>
+            </div>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Descriere -->
+      <div style="background: rgba(10,10,20,0.7); border: 1px solid rgba(255,255,255,0.06); border-radius: 16px; padding: 28px; backdrop-filter: blur(10px); box-shadow: 0 10px 40px rgba(0,0,0,0.4);">
+        <h3 style="font-size: 13px; font-weight: 700; color: var(--cyan); text-transform: uppercase; letter-spacing: 2px; margin: 0 0 18px 0; display: flex; align-items: center; gap: 8px;">
+          <i class="fa-solid fa-align-left"></i> Descriere
+        </h3>
+        <textarea name="description" rows="4" placeholder="Scrie o scurtă descriere a echipei..."
+                  style="width: 100%; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 14px; color: white; font-size: 14px; resize: vertical; outline: none; box-sizing: border-box; font-family: inherit; line-height: 1.6; transition: border-color 0.2s, box-shadow 0.2s;"
+                  onfocus="this.style.borderColor='var(--cyan)';this.style.boxShadow='0 0 0 3px rgba(0,229,255,0.1)';"
+                  onblur="this.style.borderColor='rgba(255,255,255,0.1)';this.style.boxShadow='none';"></textarea>
+      </div>
+    </div>
+
+    <!-- RIGHT: LOGO + ACTIONS -->
+    <div style="display: flex; flex-direction: column; gap: 20px;">
+
+      <!-- Logo Upload -->
+      <div style="background: rgba(10,10,20,0.7); border: 1px solid rgba(255,255,255,0.06); border-radius: 16px; padding: 28px; backdrop-filter: blur(10px); box-shadow: 0 10px 40px rgba(0,0,0,0.4);">
+        <h3 style="font-size: 13px; font-weight: 700; color: var(--cyan); text-transform: uppercase; letter-spacing: 2px; margin: 0 0 18px 0; display: flex; align-items: center; gap: 8px;">
+          <i class="fa-solid fa-image"></i> Logo Echipă
+        </h3>
+
+        <!-- Preview -->
+        <div style="width: 120px; height: 120px; border-radius: 20px; border: 2px dashed rgba(0,229,255,0.3); background: rgba(0,229,255,0.05); display: flex; align-items: center; justify-content: center; margin: 0 auto 18px; overflow: hidden; cursor: pointer; transition: border-color 0.2s;" id="logo-preview-wrapper" onclick="document.getElementById('logo-input').click()">
+          <img id="logo-preview" src="" alt="" style="width:100%; height:100%; object-fit:cover; display:none; border-radius: 18px;">
+          <div id="logo-placeholder" style="text-align:center; color: var(--text3);">
+            <i class="fa-solid fa-cloud-arrow-up" style="font-size: 28px; margin-bottom: 6px; display: block; color: rgba(0,229,255,0.4);"></i>
+            <span style="font-size: 11px;">Click pentru upload</span>
+          </div>
+        </div>
+
+        <input type="file" name="logo" id="logo-input" accept="image/*" style="display:none;">
+
+        <button type="button" onclick="document.getElementById('logo-input').click()"
+                style="width: 100%; background: rgba(0,229,255,0.08); border: 1px solid rgba(0,229,255,0.25); color: var(--cyan); padding: 11px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.2s;"
+                onmouseover="this.style.background='rgba(0,229,255,0.15)'"
+                onmouseout="this.style.background='rgba(0,229,255,0.08)'">
+          <i class="fa-solid fa-upload"></i> Alege Imagine
+        </button>
+        <p style="font-size: 11px; color: var(--text3); text-align: center; margin: 10px 0 0 0;">PNG, JPG, WEBP • Max 5MB</p>
+      </div>
+
+      <!-- Preview Card -->
+      <div style="background: rgba(10,10,20,0.7); border: 1px solid rgba(255,255,255,0.06); border-radius: 16px; padding: 24px; backdrop-filter: blur(10px); box-shadow: 0 10px 40px rgba(0,0,0,0.4);">
+        <h3 style="font-size: 12px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 2px; margin: 0 0 16px 0;">Preview</h3>
+        <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 18px; display: flex; align-items: center; gap: 14px;">
+          <div id="card-logo" style="width: 48px; height: 48px; border-radius: 10px; background: rgba(0,229,255,0.1); border: 1px solid rgba(0,229,255,0.2); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0;">
+            <img id="card-logo-img" src="" style="width:100%;height:100%;object-fit:cover;display:none;">
+            <i class="fa-solid fa-shield-halved" id="card-logo-icon" style="color: var(--cyan); font-size: 20px;"></i>
+          </div>
+          <div style="min-width: 0;">
+            <div id="preview-name" style="font-size: 15px; font-weight: 800; color: white; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Numele echipei</div>
+            <div style="display: flex; align-items: center; gap: 8px; margin-top: 4px;">
+              <span id="preview-tag" style="background: rgba(0,229,255,0.15); color: var(--cyan); font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 4px; letter-spacing: 1px;">TAG</span>
+              <span id="preview-game" style="font-size: 11px; color: var(--text3);">Joc</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        <button type="submit" id="submit-btn"
+                style="width: 100%; background: linear-gradient(135deg, var(--cyan), #0077ff); color: #0a0a14; font-size: 15px; font-weight: 900; padding: 16px; border-radius: 12px; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; text-transform: uppercase; letter-spacing: 1px; box-shadow: 0 0 30px rgba(0,229,255,0.4); transition: all 0.2s;"
+                onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 0 45px rgba(0,229,255,0.6)';"
+                onmouseout="this.style.transform='none';this.style.boxShadow='0 0 30px rgba(0,229,255,0.4)';">
+          <i class="fa-solid fa-check-circle"></i> Crează Echipa
+        </button>
+        <a href="{{ url_for('admin.admin_teams') }}"
+           style="width: 100%; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); color: var(--text3); font-size: 14px; font-weight: 700; padding: 14px; border-radius: 12px; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s; box-sizing: border-box;"
+           onmouseover="this.style.background='rgba(255,255,255,0.08)';this.style.color='white';"
+           onmouseout="this.style.background='rgba(255,255,255,0.04)';this.style.color='var(--text3)';">
+          <i class="fa-solid fa-xmark"></i> Anulează
+        </a>
+      </div>
+
+    </div>
+  </div>
+</form>
+
+<script>
+// Live preview: name
+document.querySelector('input[name="name"]').addEventListener('input', function() {
+  document.getElementById('preview-name').textContent = this.value || 'Numele echipei';
+});
+
+// Live preview: tag
+document.querySelector('input[name="tag"]').addEventListener('input', function() {
+  document.getElementById('preview-tag').textContent = this.value.toUpperCase() || 'TAG';
+});
+
+// Live preview: game via radio
+document.querySelectorAll('input[name="game"]').forEach(radio => {
+  radio.addEventListener('change', function() {
+    document.getElementById('preview-game').textContent = this.closest('label').querySelector('div div:last-child').textContent;
+  });
+});
+
+// Game card click selection
+document.querySelectorAll('#game-grid label').forEach(label => {
+  label.addEventListener('click', function() {
+    // Deselect all
+    document.querySelectorAll('.game-option').forEach(opt => {
+      opt.style.borderColor = 'rgba(255,255,255,0.08)';
+      opt.style.background = 'rgba(255,255,255,0.03)';
+      opt.style.boxShadow = 'none';
+    });
+    // Select clicked
+    const opt = this.querySelector('.game-option');
+    const color = opt.dataset.color;
+    opt.style.borderColor = color;
+    opt.style.background = color + '18';
+    opt.style.boxShadow = `0 0 15px ${color}30`;
+
+    // Update preview game name
+    document.getElementById('preview-game').textContent = opt.querySelector('div').textContent.trim();
+  });
+});
+
+// Logo preview
+document.getElementById('logo-input').addEventListener('change', function() {
+  const file = this.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    // Big preview
+    const img = document.getElementById('logo-preview');
+    img.src = e.target.result;
+    img.style.display = 'block';
+    document.getElementById('logo-placeholder').style.display = 'none';
+    // Card preview
+    const cardImg = document.getElementById('card-logo-img');
+    cardImg.src = e.target.result;
+    cardImg.style.display = 'block';
+    document.getElementById('card-logo-icon').style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+});
+
+// Submit loading state
+document.getElementById('create-team-form').addEventListener('submit', function() {
+  const btn = document.getElementById('submit-btn');
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Se creează...';
+  btn.disabled = true;
+  btn.style.opacity = '0.8';
+});
+</script>
+
+{% endblock %}

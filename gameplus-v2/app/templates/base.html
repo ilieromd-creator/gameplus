@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <title>{% block title %}G+{% endblock %} | GamePlus Esports</title>
+  <meta name="description" content="{% block description %}Platforma #1 de esports din Moldova — turnee, meciuri, clasamente.{% endblock %}"/>
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;700&family=Orbitron:wght@400;700;900&family=Teko:wght@400;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=1.2"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/mobile.css') }}?v=1.2" media="screen and (max-width: 768px)"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  {% block extra_css %}{% endblock %}
+  
+  <!-- AOS Animation CSS -->
+  <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+  
+  <!-- GLOW CARD CSS -->
+  <style>
+    .glow-card {
+      position: relative;
+    }
+    .glow-card::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(
+        800px circle at var(--mouse-x, 0) var(--mouse-y, 0),
+        rgba(255, 255, 255, 0.06),
+        transparent 40%
+      );
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+      z-index: 1;
+      border-radius: inherit;
+    }
+    .glow-card:hover::before {
+      opacity: 1;
+    }
+  </style>
+
+  <!-- PWA Tags -->
+  <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+  <meta name="theme-color" content="#05050a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="view-transition" content="same-origin">
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
+  
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+  <script>
+    window.OneSignal = window.OneSignal || [];
+    OneSignal.push(function() {
+      OneSignal.init({
+        appId: "{{ config['ONESIGNAL_APP_ID'] }}", // Configurat prin mediu sau fallback
+        notifyButton: {
+          enable: true,
+        },
+      });
+    });
+  </script>
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='icon-512.png') }}">
+
+  <!-- THEME & BG SCRIPT (Runs immediately to prevent FOUC) -->
+  <script>
+    function applyBg() {
+      const bgUrl = localStorage.getItem('gameplus_bg');
+      if (!bgUrl || bgUrl === 'none') return;
+      document.addEventListener('DOMContentLoaded', () => {
+        const particleDiv = document.querySelector('.bg-particles');
+        if (particleDiv) {
+          particleDiv.style.backgroundImage = `linear-gradient(rgba(5,5,10,0.7), rgba(5,5,10,0.8)), url('${bgUrl}')`;
+          particleDiv.style.backgroundSize = 'cover';
+          particleDiv.style.backgroundPosition = 'center';
+          particleDiv.style.backgroundAttachment = 'fixed';
+        }
+      });
+    }
+
+    function changeTheme(themeName) {
+      const root = document.documentElement;
+      if (themeName === 'cyberpunk') {
+        root.style.setProperty('--cyan', '#00e5ff');
+        root.style.setProperty('--purple', '#ff0055');
+        root.style.setProperty('--grad', 'linear-gradient(135deg, #ff0055 0%, #00e5ff 100%)');
+      } else if (themeName === 'cs2') {
+        root.style.setProperty('--cyan', '#ffaa00');
+        root.style.setProperty('--purple', '#ff8c00');
+        root.style.setProperty('--grad', 'linear-gradient(135deg, #ff8c00 0%, #ffaa00 100%)');
+      } else if (themeName === 'valorant') {
+        root.style.setProperty('--cyan', '#ff4655');
+        root.style.setProperty('--purple', '#990033');
+        root.style.setProperty('--grad', 'linear-gradient(135deg, #990033 0%, #ff4655 100%)');
+      } else if (themeName === 'dota2') {
+        root.style.setProperty('--cyan', '#d32f2f');
+        root.style.setProperty('--purple', '#b71c1c');
+        root.style.setProperty('--grad', 'linear-gradient(135deg, #b71c1c 0%, #d32f2f 100%)');
+      } else if (themeName === 'lol') {
+        root.style.setProperty('--cyan', '#c89b3c');
+        root.style.setProperty('--purple', '#0a1428');
+        root.style.setProperty('--grad', 'linear-gradient(135deg, #0a1428 0%, #c89b3c 100%)');
+      }
+      localStorage.setItem('gameplus_theme', themeName);
+    }
+
+    function setBg(url) {
+      if (!url) return;
+      localStorage.setItem('gameplus_bg', url);
+      location.reload(); 
+    }
+
+    // Apply immediately to prevent FOUC
+    const savedTheme = localStorage.getItem('gameplus_theme') || 'cyberpunk';
+    changeTheme(savedTheme);
+    applyBg();
+  </script>
+  {% if current_user.is_authenticated and current_user.site_font %}
+  <style>
+    body, .main-content, h1, h2, h3, h4, h5, h6, a, span, p, div, button {
+        font-family: '{{ current_user.site_font }}', sans-serif !important;
+    }
+  </style>
+  {% endif %}
+</head>
+<body>
+<div class="bg-particles"></div>
+
+<!-- NAVBAR (Premium Floating) -->
+<style>
+  .nav-wrapper {
+    position: sticky; top: 20px; z-index: 1000; padding: 0 20px; display: flex; justify-content: center;
+  }
+  .premium-nav {
+    width: 100%; max-width: 1200px; 
+    background: transparent; 
+    border-radius: 20px; 
+    border: none;
+    box-shadow: none; 
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); 
+  }
+  .premium-container {
+    height: 64px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px 0 24px; position: relative;
+  }
+  
+  /* Desktop Layout */
+  @media (min-width: 1024px) {
+    .nav-actions { display: flex; justify-content: flex-end; gap: 8px; align-items: center; }
+    .nav-links { 
+      display: flex; 
+      gap: 4px; 
+      padding: 4px; 
+      background: rgba(0, 0, 0, 0.3); 
+      border-radius: 100px; 
+      border: 1px solid rgba(255,255,255,0.05);
+      box-shadow: inset 0 2px 10px rgba(0,0,0,0.5);
+    }
+  }
+
+  .nav-link-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 18px;
+    border-radius: 100px;
+    font-weight: 800;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text2);
+    text-decoration: none;
+    transition: all 0.3s transition: all 0.3s ease;
+  }
+  .nav-link-pill:hover, .nav-link-pill.active {
+    background: rgba(255,255,255,0.1);
+    color: white;
+  }
+  .nav-action-btn {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text2);
+    transition: all 0.3s;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .nav-action-btn:hover {
+    background: rgba(255,255,255,0.05);
+    border-color: rgba(255,255,255,0.1);
+    color: white;
+  }
+
+  /* Mobile Adjustments */
+  @media (max-width: 1023px) {
+    .nav-wrapper { padding: 0 10px; top: 10px; }
+    .nav-actions { gap: 5px !important; }
+    .nav-actions .btn-ghost-premium span { display: none; }
+    .nav-user span { display: none; }
+    .nav-user { padding: 4px !important; border-radius: 50% !important; margin-left: 0 !important; }
+    
+    .nav-links {
+      display: none !important; /* Hide top links on mobile (using bottom nav instead) */
+    }
+
+    body {
+      padding-bottom: 70px; /* Space for the bottom nav */
+    }
+    .mobile-bottom-nav {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      width: 100%;
+      height: 65px;
+      padding-bottom: env(safe-area-inset-bottom);
+      background: rgba(10, 10, 15, 0.95);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+      z-index: 1000;
+    }
+    .bottom-nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--text2);
+      text-decoration: none;
+      font-size: 10px;
+      font-weight: 700;
+      gap: 4px;
+      flex: 1;
+      height: 100%;
+      transition: all 0.3s;
+    }
+    .bottom-nav-item i {
+      font-size: 20px;
+      transition: all 0.3s;
+    }
+    .bottom-nav-item:hover, .bottom-nav-item.active {
+      color: white;
+    }
+    .bottom-nav-item.active i {
+      transform: translateY(-2px);
+      color: var(--cyan);
+      filter: drop-shadow(0 0 5px rgba(0, 229, 255, 0.5));
+    }
+  }
+  @media (min-width: 1024px) {
+    .mobile-bottom-nav { display: none !important; }
+  }
+</style>
+
+
+<div class="nav-wrapper">
+  <nav class="navbar premium-nav">
+    <div class="nav-container premium-container">
+      
+      <div style="display: flex; align-items: center; gap: 24px;">
+        <!-- Brand -->
+        <a href="{{ url_for('main.index') }}" class="nav-brand" style="display: flex; align-items: center; text-decoration: none;">
+          <img src="{{ url_for('static', filename='img/gameplus_logo.png') }}" alt="GamePlus" style="width:40px;height:40px;object-fit:contain; filter: drop-shadow(0 0 8px rgba(0,229,255,0.4));"/>
+        </a>
+
+        <!-- Links -->
+        <div class="nav-links" id="navLinks">
+            <a href="{{ url_for('tournaments.list_tournaments') }}" class="nav-link-pill {% if request.blueprint == 'tournaments' %}active{% endif %}"><i class="fa-solid fa-trophy" style="color: #fbbf24;"></i> Turnee</a>
+            <a href="{{ url_for('main.matches') }}" class="nav-link-pill {% if request.endpoint == 'main.matches' %}active{% endif %}"><i class="fa-solid fa-crosshairs" style="color: #f87171;"></i> Meciuri</a>
+            <a href="{{ url_for('main.games') }}" class="nav-link-pill {% if request.endpoint == 'main.games' %}active{% endif %}"><i class="fa-solid fa-gamepad" style="color: var(--cyan);"></i> Jocuri</a>
+          {% if current_user.is_authenticated %}
+            <a href="{{ url_for('main.leaderboard') }}" class="nav-link-pill {% if request.endpoint == 'main.leaderboard' %}active{% endif %}"><i class="fa-solid fa-chart-simple" style="color: #34d399;"></i> Clasament</a>
+          <a href="{{ url_for('main.predictions') }}" class="nav-link-pill {% if request.endpoint == 'main.predictions' %}active{% endif %}"><i class="fa-solid fa-dice" style="color: #a78bfa;"></i> Pariuri</a>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="nav-actions">
+        {% if current_user.is_authenticated %}
+          {% if current_user.is_admin %}
+            <a href="{{ url_for('admin.dashboard') }}" class="nav-link-pill hide-on-mobile" title="Admin" style="color: #fbbf24; background: rgba(245, 166, 35, 0.1); margin-right: 10px; width: 36px; height: 36px; padding: 0; display: flex; justify-content: center; align-items: center; border-radius: 50%;"><i class="fa-solid fa-shield"></i></a>
+          {% endif %}
+
+          <!-- THEME & BACKGROUND SWITCHER -->
+          <div class="hide-on-mobile">
+            <button onclick="document.getElementById('bgModal').style.display='flex'" class="nav-action-btn" title="Personalizare Platformă">
+              <i class="fa-solid fa-palette"></i>
+            </button>
+          </div>
+
+          <!-- SHOP -->
+          <div style="position: relative;">
+            <a href="{{ url_for('shop.index') }}" title="Magazin" class="nav-action-btn">
+              <i class="fa-solid fa-store" style="color: var(--cyan);"></i>
+            </a>
+          </div>
+
+          <!-- MESSAGES -->
+          <div style="position: relative;">
+            <a href="{{ url_for('main.messages') }}" title="Mesaje Private" class="nav-action-btn">
+              <i class="fa-solid fa-envelope"></i>
+              {% if unread_messages > 0 %}
+                <span style="position: absolute; top: 0; right: 0; min-width: 16px; height: 16px; padding: 0 4px; background: #ff0055; color: white; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 900; box-shadow: 0 0 10px rgba(255,0,85,0.5);">{{ unread_messages }}</span>
+              {% endif %}
+            </a>
+          </div>
+
+          <!-- NOTIFICATIONS -->
+          <div style="position: relative; margin-right: 5px;">
+            <button id="notifBell" type="button" title="Notificari" class="nav-action-btn"><i class="fa-solid fa-bell"></i></button>
+            <span id="notifBadge" style="display: none; position: absolute; top: 0; right: 0; min-width: 16px; height: 16px; padding: 0 4px; background: var(--cyan); color: #000; border-radius: 999px; align-items: center; justify-content: center; font-size: 9px; font-weight: 900; box-shadow: 0 0 10px rgba(0,229,255,0.5);"></span>
+            
+            <div id="notifDropdown" style="display: none; position: absolute; top: 50px; right: 0; width: 340px; max-width: calc(100vw - 24px); background: rgba(10, 10, 20, 0.95); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.8); z-index: 1000; overflow: hidden;">
+              <div style="display: flex; align-items: center; justify-content: space-between; padding: 15px 20px; border-bottom: 1px solid rgba(255,255,255,0.05); background: rgba(0,0,0,0.3);">
+                <strong style="color: white; font-size: 13px; text-transform: uppercase; letter-spacing: 1px;">Notificări</strong>
+                <button onclick="markAllRead(event)" type="button" style="background: transparent; border: 0; color: var(--cyan); cursor: pointer; font-size: 11px; font-weight: 800; text-transform: uppercase;">Marchează Tot</button>
+              </div>
+              <div id="notifList" style="max-height: 360px; overflow-y: auto;">
+                <p style="text-align: center; color: var(--text3); padding: 30px; font-size: 12px;">Se incarca...</p>
+              </div>
+              <a href="{{ url_for('main.notifications') }}" style="display: block; text-align: center; padding: 15px; border-top: 1px solid rgba(255,255,255,0.05); background: rgba(0,0,0,0.3); color: var(--cyan); text-decoration: none; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px;">Vezi toate</a>
+            </div>
+          </div>
+
+          <!-- USER PROFILE -->
+          <a href="{{ url_for('main.profile', username=current_user.username) }}" id="navUserPill" class="nav-user-pill" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.05); border-radius: 100px; padding: 4px 16px 4px 4px; display: flex; align-items: center; gap: 8px; text-decoration: none; transition: all 0.3s; margin-left: 8px;">
+            {% if current_user.avatar_file and current_user.avatar_file != 'default_user.png' %}
+              <img src="{{ url_for('static', filename='profile_pics/' + current_user.avatar_file) }}" class="{{ current_user.profile_frame if current_user.profile_frame else '' }}" style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 1px solid var(--cyan);">
+            {% else %}
+              <div class="{{ current_user.profile_frame if current_user.profile_frame else '' }}" style="width: 32px; height: 32px; background: rgba(0,0,0,0.5); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 14px; color: var(--cyan); border: 1px solid rgba(0,229,255,0.3);">{{ current_user.username[0].upper() }}</div>
+            {% endif %}
+            <span style="font-weight: 800; font-size: 13px; color: white; {% if current_user.profile_font %}font-family: '{{ current_user.profile_font }}', sans-serif !important;{% endif %}">{{ current_user.username }}</span>
+          </a>
+          <a href="{{ url_for('auth.logout') }}" class="nav-action-btn hide-on-mobile" style="color: #f87171;" title="Ieși">
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </a>
+        {% else %}
+          <div style="display: flex; gap: 8px; margin-left: 8px;">
+            <a href="{{ url_for('auth.login') }}" class="nav-link-pill" style="border: 1px solid rgba(255,255,255,0.1); padding: 8px 18px;">Intră</a>
+            <a href="{{ url_for('auth.register') }}" class="nav-link-pill" style="background: var(--cyan); color: #000; border: none; padding: 8px 18px;">Înregistrare</a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </nav>
+</div>
+</style>
+
+<!-- FLASH MESSAGES -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="flash-container" id="flashContainer">
+      {% for category, message in messages %}
+        <div class="flash flash-{{ category }}">
+          <span>{{ message }}</span>
+          <button onclick="this.parentElement.remove()">✕</button>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+<!-- ANNOUNCEMENT MODAL -->
+{% if announcement %}
+  <div id="announcementModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 9999; align-items: center; justify-content: center; backdrop-filter: blur(5px);">
+    <div style="background: var(--bg-surface-elevated); border: 1px solid var(--cyan); border-radius: 16px; padding: 30px; max-width: 400px; width: 90%; text-align: center; position: relative; box-shadow: 0 10px 40px rgba(0, 229, 255, 0.2);">
+      <button onclick="closeAnnouncement()" style="position: absolute; top: 15px; right: 15px; background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 20px;">✕</button>
+      <div style="width: 60px; height: 60px; background: rgba(0, 229, 255, 0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; color: var(--cyan); font-size: 24px;">
+        <i class="fa-solid fa-bullhorn"></i>
+      </div>
+      <h3 style="color: #fff; margin-bottom: 15px; font-weight: 800;">Anunț Important</h3>
+      <p style="color: var(--text-secondary); line-height: 1.5; margin-bottom: 25px;" id="announcementText">{{ announcement }}</p>
+      <button onclick="closeAnnouncement()" style="background: var(--grad); color: white; border: none; padding: 12px 30px; border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%;">Am înțeles</button>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function() {
+      const announcementText = document.getElementById('announcementText').innerText.trim();
+      const lastSeen = localStorage.getItem('last_seen_announcement');
+      
+      if (announcementText && lastSeen !== announcementText) {
+        const modal = document.getElementById('announcementModal');
+        modal.style.display = 'flex';
+        // Add tiny animation
+        modal.firstElementChild.animate([
+          { transform: 'scale(0.8)', opacity: 0 },
+          { transform: 'scale(1)', opacity: 1 }
+        ], { duration: 300, easing: 'ease-out' });
+      }
+    });
+
+    function closeAnnouncement() {
+      const modal = document.getElementById('announcementModal');
+      const announcementText = document.getElementById('announcementText').innerText.trim();
+      
+      modal.firstElementChild.animate([
+        { transform: 'scale(1)', opacity: 1 },
+        { transform: 'scale(0.8)', opacity: 0 }
+      ], { duration: 200, easing: 'ease-in' }).onfinish = () => {
+        modal.style.display = 'none';
+        localStorage.setItem('last_seen_announcement', announcementText);
+      };
+    }
+  </script>
+{% endif %}
+
+<!-- LIVE MATCHES TICKER DELETED -->
+
+<!-- CONTENT -->
+<main class="main-content" style="position: relative; {% block main_style %}padding-top: 40px;{% endblock %}">
+  {% block content %}{% endblock %}
+</main>
+
+<!-- FOOTER -->
+<footer class="footer-premium" style="background: rgba(10, 10, 20, 0.95); border-top: 1px solid rgba(0, 229, 255, 0.1); padding: 80px 0 40px; margin-top: 80px; position: relative; overflow: hidden;">
+  <!-- Glow effect -->
+  <div style="position: absolute; top: -100px; left: 50%; transform: translateX(-50%); width: 60%; height: 200px; background: radial-gradient(ellipse, rgba(0,229,255,0.05) 0%, transparent 70%); z-index: 0; pointer-events: none;"></div>
+  
+  <div class="container" style="position: relative; z-index: 1;">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 40px; margin-bottom: 60px;">
+      
+      <!-- Brand & About -->
+      <div style="display: flex; flex-direction: column; align-items: center; text-align: center;">
+        <img src="{{ url_for('static', filename='img/gameplus_logo.png') }}" alt="GamePlus" style="width: 64px; height: 64px; object-fit: contain; margin-bottom: 16px; filter: drop-shadow(0 0 10px rgba(0,229,255,0.3));"/>
+        <p style="color: var(--text2); font-size: 15px; line-height: 1.6; margin-bottom: 24px; max-width: 300px;">
+          GamePlus este platforma supremă de esports din Moldova. Competim pentru excelență, construim comunități și recompensăm talentele.
+        </p>
+        <div style="display: flex; gap: 12px;">
+          <a href="#" style="width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,0.05); display: grid; place-items: center; color: var(--text2); transition: all 0.3s; border: 1px solid rgba(255,255,255,0.05);" onmouseover="this.style.background='rgba(0,229,255,0.2)'; this.style.color='#fff';" onmouseout="this.style.background='rgba(255,255,255,0.05)'; this.style.color='var(--text2)';"><i class="fa-brands fa-discord"></i></a>
+          <a href="#" style="width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,0.05); display: grid; place-items: center; color: var(--text2); transition: all 0.3s; border: 1px solid rgba(255,255,255,0.05);" onmouseover="this.style.background='rgba(0,229,255,0.2)'; this.style.color='#fff';" onmouseout="this.style.background='rgba(255,255,255,0.05)'; this.style.color='var(--text2)';"><i class="fa-brands fa-twitch"></i></a>
+          <a href="#" style="width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,0.05); display: grid; place-items: center; color: var(--text2); transition: all 0.3s; border: 1px solid rgba(255,255,255,0.05);" onmouseover="this.style.background='rgba(0,229,255,0.2)'; this.style.color='#fff';" onmouseout="this.style.background='rgba(255,255,255,0.05)'; this.style.color='var(--text2)';"><i class="fa-brands fa-youtube"></i></a>
+          <a href="#" style="width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,0.05); display: grid; place-items: center; color: var(--text2); transition: all 0.3s; border: 1px solid rgba(255,255,255,0.05);" onmouseover="this.style.background='rgba(0,229,255,0.2)'; this.style.color='#fff';" onmouseout="this.style.background='rgba(255,255,255,0.05)'; this.style.color='var(--text2)';"><i class="fa-brands fa-instagram"></i></a>
+        </div>
+      </div>
+
+      <!-- Quick Links -->
+      <div style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px;">
+        <h4 style="font-size: 18px; font-weight: 800; color: #fff; margin-bottom: 8px;">Explorează</h4>
+        <a href="{{ url_for('tournaments.list_tournaments') }}" style="color: var(--text2); text-decoration: none; font-size: 15px; transition: color 0.2s;" onmouseover="this.style.color='var(--cyan)'" onmouseout="this.style.color='var(--text2)'">Toate Turneele</a>
+        <a href="{{ url_for('teams.list_orgs') }}" style="color: var(--text2); text-decoration: none; font-size: 15px; transition: color 0.2s;" onmouseover="this.style.color='var(--cyan)'" onmouseout="this.style.color='var(--text2)'">Organizații</a>
+        <a href="{{ url_for('main.team_finder') }}" style="color: var(--text2); text-decoration: none; font-size: 15px; transition: color 0.2s;" onmouseover="this.style.color='var(--cyan)'" onmouseout="this.style.color='var(--text2)'">Caută Echipă</a>
+        <a href="{{ url_for('teams.list_teams') }}" style="color: var(--text2); text-decoration: none; font-size: 15px; transition: color 0.2s;" onmouseover="this.style.color='var(--cyan)'" onmouseout="this.style.color='var(--text2)'">Echipe și Jucători</a>
+        <a href="{{ url_for('main.leaderboard') }}" style="color: var(--text2); text-decoration: none; font-size: 15px; transition: color 0.2s;" onmouseover="this.style.color='var(--cyan)'" onmouseout="this.style.color='var(--text2)'">Clasament Global</a>
+        <a href="#" style="color: var(--text2); text-decoration: none; font-size: 15px; transition: color 0.2s;" onmouseover="this.style.color='var(--cyan)'" onmouseout="this.style.color='var(--text2)'">Regulament Oficial</a>
+      </div>
+
+      <!-- Games -->
+      <div style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px;">
+        <h4 style="font-size: 18px; font-weight: 800; color: #fff; margin-bottom: 8px;">Jocuri Suportate</h4>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; justify-items: center;">
+          {% for g in ['cs2','valorant','pubg','dota2','fc26','lol'] %}
+            <a href="{{ url_for('main.game_detail', game=g) }}" style="color: var(--text2); text-decoration: none; font-size: 15px; transition: color 0.2s;" onmouseover="this.style.color='var(--cyan)'" onmouseout="this.style.color='var(--text2)'">{{ g.upper() }}</a>
+          {% endfor %}
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Bottom Bar -->
+    <div style="border-top: 1px solid rgba(255,255,255,0.05); padding-top: 32px; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center;">
+      <p style="color: var(--text3); font-size: 14px; margin: 0;">© 2026 GamePlus. Toate drepturile rezervate. 🇲🇩</p>
+      <div style="display: flex; gap: 24px; justify-content: center;">
+        <a href="#" style="color: var(--text3); font-size: 14px; text-decoration: none; transition: color 0.2s;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='var(--text3)'">Termeni și Condiții</a>
+        <a href="#" style="color: var(--text3); font-size: 14px; text-decoration: none; transition: color 0.2s;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='var(--text3)'">Politică de Confidențialitate</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- PERSONALIZATION MODAL -->
+<div id="bgModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.8); z-index:9999; justify-content:center; align-items:center; backdrop-filter: blur(10px);">
+  <div style="background:rgba(15,15,25,0.95); border:1px solid rgba(0, 229, 255, 0.3); padding:32px; border-radius:16px; width:450px; max-width:90vw; box-shadow: 0 20px 60px rgba(0,0,0,0.9), inset 0 0 20px rgba(0,229,255,0.05);">
+    
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+      <h3 style="margin: 0; display: flex; align-items: center; gap: 10px; color: white;">
+        <i class="fa-solid fa-palette" style="color: var(--cyan);"></i> Personalizare
+      </h3>
+      <button onclick="document.getElementById('bgModal').style.display='none'" style="background: none; border: none; color: var(--text3); cursor: pointer; font-size: 18px; transition: color 0.2s;" onmouseover="this.style.color='white'" onmouseout="this.style.color='var(--text3)'"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+
+    <!-- Theme Colors -->
+    <div style="margin-bottom: 30px;">
+      <label style="font-size: 13px; font-weight: 800; color: var(--text2); text-transform: uppercase; letter-spacing: 1px; display: block; margin-bottom: 12px;">Tema Platformei</label>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+        <button onclick="changeTheme('cyberpunk')" style="background: linear-gradient(135deg, #ff0055, #00e5ff); border: none; padding: 10px; border-radius: 8px; color: white; font-weight: 800; cursor: pointer; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">Cyberpunk</button>
+        <button onclick="changeTheme('cs2')" style="background: linear-gradient(135deg, #ff8c00, #ffaa00); border: none; padding: 10px; border-radius: 8px; color: white; font-weight: 800; cursor: pointer; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">CS2</button>
+        <button onclick="changeTheme('valorant')" style="background: linear-gradient(135deg, #990033, #ff4655); border: none; padding: 10px; border-radius: 8px; color: white; font-weight: 800; cursor: pointer; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">Valorant</button>
+        <button onclick="changeTheme('dota2')" style="background: linear-gradient(135deg, #b71c1c, #d32f2f); border: none; padding: 10px; border-radius: 8px; color: white; font-weight: 800; cursor: pointer; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">Dota 2</button>
+        <button onclick="changeTheme('lol')" style="background: linear-gradient(135deg, #0a1428, #c89b3c); border: none; padding: 10px; border-radius: 8px; color: white; font-weight: 800; cursor: pointer; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">LoL</button>
+      </div>
+    </div>
+
+    <!-- Background Images -->
+    <div>
+      <label style="font-size: 13px; font-weight: 800; color: var(--text2); text-transform: uppercase; letter-spacing: 1px; display: block; margin-bottom: 12px;">Imagine de Fundal</label>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:20px;">
+        <div onclick="setBg('none')" style="height:70px; background:#0a0a10; border:1px solid rgba(255,255,255,0.1); border-radius: 8px; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color: var(--text2); transition: all 0.2s;" onmouseover="this.style.borderColor='var(--cyan)'; this.style.color='white';" onmouseout="this.style.borderColor='rgba(255,255,255,0.1)'; this.style.color='var(--text2)';">Clasic (Fără)</div>
+        <div onclick="setBg('https://images.unsplash.com/photo-1542751371-adc38448a05e?q=80&w=1200&auto=format&fit=crop')" style="height:70px; border-radius: 8px; background:url('https://images.unsplash.com/photo-1542751371-adc38448a05e?q=80&w=400') center/cover; cursor:pointer; transition: all 0.2s; border:1px solid transparent;" onmouseover="this.style.borderColor='var(--cyan)'" onmouseout="this.style.borderColor='transparent'"></div>
+        <div onclick="setBg('https://images.unsplash.com/photo-1511512578047-dfb367046420?q=80&w=1200&auto=format&fit=crop')" style="height:70px; border-radius: 8px; background:url('https://images.unsplash.com/photo-1511512578047-dfb367046420?q=80&w=400') center/cover; cursor:pointer; transition: all 0.2s; border:1px solid transparent;" onmouseover="this.style.borderColor='var(--cyan)'" onmouseout="this.style.borderColor='transparent'"></div>
+        <div onclick="setBg('https://images.unsplash.com/photo-1552820728-8b83bb6b773f?q=80&w=1200&auto=format&fit=crop')" style="height:70px; border-radius: 8px; background:url('https://images.unsplash.com/photo-1552820728-8b83bb6b773f?q=80&w=400') center/cover; cursor:pointer; transition: all 0.2s; border:1px solid transparent;" onmouseover="this.style.borderColor='var(--cyan)'" onmouseout="this.style.borderColor='transparent'"></div>
+      </div>
+      <div style="margin-bottom:24px;">
+        <label style="font-size:11px;color:var(--text3); margin-bottom: 6px; display: block;">Sau introdu un link (URL) pentru o poză custom:</label>
+        <div style="display: flex; gap: 8px;">
+          <input type="text" id="customBgUrl" class="form-control" placeholder="https://..." style="flex: 1; background: rgba(0,0,0,0.5); border-color: rgba(255,255,255,0.1); color: white;">
+          <button onclick="setBg(document.getElementById('customBgUrl').value)" class="btn btn-primary btn-sm" style="white-space: nowrap;">Aplică Poză</button>
+        </div>
+      </div>
+    </div>
+    
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script>
+  // Auto-inject CSRF token into all POST forms
+  document.addEventListener('DOMContentLoaded', function() {
+    // Navbar scroll effect
+    const navbar = document.querySelector('.navbar');
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > 50) {
+        navbar.classList.add('scrolled');
+      } else {
+        navbar.classList.remove('scrolled');
+      }
+    });
+
+    const token = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+    const forms = document.querySelectorAll('form[method="POST"]');
+    forms.forEach(form => {
+        if (!form.querySelector('input[name="csrf_token"]')) {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'csrf_token';
+            input.value = token;
+            form.appendChild(input);
+        }
+    });
+  });
+
+  {% if current_user.is_authenticated %}
+  let lastNotifCount = 0;
+  
+  // Create style for toasts
+  const style = document.createElement('style');
+  style.innerHTML = `
+    @keyframes slideIn {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+  `;
+  document.head.appendChild(style);
+
+  function showToast(message, type = 'info') {
+    let container = document.getElementById('toastContainer');
+    if (!container) {
+      container = document.createElement('div');
+      container.id = 'toastContainer';
+      container.style.cssText = 'position:fixed; bottom:20px; right:20px; z-index:9999; display:flex; flex-direction:column; gap:10px; pointer-events:none;';
+      document.body.appendChild(container);
+    }
+    const toast = document.createElement('div');
+    
+    let borderColor = 'rgba(255,255,255,0.1)';
+    let icon = '<span style="color:var(--cyan);font-size:18px;">ℹ️</span>';
+    let gradient = 'rgba(255,255,255,0.05)';
+    
+    if (type === 'success') {
+      borderColor = '#00ff66';
+      icon = '<span style="color:#00ff66;font-size:18px;">✅</span>';
+      gradient = 'rgba(0,255,102,0.05)';
+    } else if (type === 'error') {
+      borderColor = '#ff0055';
+      icon = '<span style="color:#ff0055;font-size:18px;">❌</span>';
+      gradient = 'rgba(255,0,85,0.05)';
+    } else if (type === 'warning') {
+      borderColor = '#ffaa00';
+      icon = '<span style="color:#ffaa00;font-size:18px;">⚠️</span>';
+      gradient = 'rgba(255,170,0,0.05)';
+    }
+
+    toast.style.cssText = `
+      background: linear-gradient(90deg, ${gradient}, rgba(10,10,16,0.9));
+      backdrop-filter: blur(15px);
+      -webkit-backdrop-filter: blur(15px);
+      border-left: 4px solid ${borderColor};
+      border-top: 1px solid rgba(255,255,255,0.05);
+      border-right: 1px solid rgba(255,255,255,0.05);
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      border-radius: 0;
+      padding: 16px 24px;
+      color: white;
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      animation: slideIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      pointer-events: auto;
+      max-width: 350px;
+    `;
+    
+    toast.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:center;flex-shrink:0;">${icon}</div>
+      <div style="flex:1;line-height:1.4;">${message}</div>
+    `;
+    
+    container.appendChild(toast);
+    
+    setTimeout(() => {
+      toast.style.opacity = '0';
+      toast.style.transform = 'translateX(100px)';
+      toast.style.transition = 'all 0.4s ease';
+      setTimeout(() => toast.remove(), 400);
+    }, 4000);
+  }
+  
+  function playNotificationSound() {
+    try {
+      const context = new (window.AudioContext || window.webkitAudioContext)();
+      const oscillator = context.createOscillator();
+      const gainNode = context.createGain();
+      oscillator.connect(gainNode);
+      gainNode.connect(context.destination);
+      oscillator.type = 'sine';
+      oscillator.frequency.value = 800;
+      gainNode.gain.value = 0.1;
+      oscillator.start();
+      setTimeout(() => oscillator.stop(), 100);
+    } catch(e) { console.log("Audio error:", e); }
+  }
+
+
+
+  const CSRF_TOKEN = "{{ csrf_token() }}";
+
+  // Poll for notifications
+  function checkNotifications() {
+    Promise.all([
+      fetch('/api/notificari/necitite').then(r => r.json()),
+      fetch('/api/challenges/pending').then(r => r.json()),
+      fetch('/api/friend_requests/pending').then(r => r.json()),
+      fetch('/api/team_invites/pending').then(r => r.json())
+    ]).then(([notifs, challenges, friendReqs, teamInvites]) => {
+      const badge = document.getElementById('notifBadge');
+      const notifList = document.getElementById('notifList');
+      
+      const totalCount = notifs.length + challenges.length;
+      
+      if (badge && totalCount > 0) {
+        badge.textContent = totalCount;
+        badge.style.display = 'flex';
+        
+        if (totalCount > lastNotifCount) {
+          try { playNotificationSound(); } catch(e) {}
+          try { showToast(`Ai ${totalCount} notificări noi!`, 'success'); } catch(e) {}
+        }
+        lastNotifCount = totalCount;
+        
+        if (notifList) {
+          let html = '';
+          
+          // Render Challenges first
+          challenges.forEach(c => {
+            html += `
+              <div style="padding: 12px; border-bottom: 1px solid var(--border); font-size: 12px; background: rgba(255,0,85,0.05); transition: background 0.2s;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <strong style="color: #ff0055;">⚔️ Provocare Duel!</strong>
+                  <span style="color: #666; font-size: 10px;">${c.created_at}</span>
+                </div>
+                <p style="color: #bbb; margin-top: 4px; font-size: 11px;"><strong>${c.sender}</strong> te provoacă în ${c.game.toUpperCase()}!</p>
+                <div style="display: flex; gap: 5px; margin-top: 10px;">
+                  <form method="POST" action="/challenge/respond/${c.id}/accept" style="margin:0; flex:1;">
+                    <input type="hidden" name="csrf_token" value="${CSRF_TOKEN}">
+                    <button type="submit" style="width: 100%; background: #00ff66; color: #000; font-size: 10px; font-weight: 800; padding: 6px; text-transform: uppercase; border: none; cursor: pointer;">Acceptă</button>
+                  </form>
+                  <form method="POST" action="/challenge/respond/${c.id}/reject" style="margin:0; flex:1;">
+                    <input type="hidden" name="csrf_token" value="${CSRF_TOKEN}">
+                    <button type="submit" style="width: 100%; background: #1f1f2e; color: #fff; font-size: 10px; font-weight: 800; padding: 6px; text-transform: uppercase; border: none; cursor: pointer;">Refuză</button>
+                  </form>
+                </div>
+              </div>
+            `;
+          });
+          
+          // Render regular notifications
+          notifs.forEach(n => {
+            const action = n.action_url ? `<a href="${n.action_url}" style="display:inline-block; margin-top:8px; color: var(--cyan); font-size: 10px; font-weight: 800; text-transform: uppercase; text-decoration: none;">Deschide</a>` : '';
+            html += `
+              <div style="padding: 12px; border-bottom: 1px solid var(--border); font-size: 12px; transition: background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.02)'" onmouseout="this.style.background='transparent'">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <strong style="color: white;">${n.title}</strong>
+                  <span style="color: #666; font-size: 10px;">${n.created_at}</span>
+                </div>
+                <p style="color: #bbb; margin-top: 4px; font-size: 11px; line-height: 1.4;">${n.message}</p>
+                ${action}
+              </div>
+            `;
+          });
+          
+          notifList.innerHTML = html;
+        }
+      } else if (badge) {
+        badge.style.display = 'none';
+        lastNotifCount = 0;
+        if (notifList) {
+          notifList.innerHTML = '<p style="text-align: center; color: var(--text3); padding: 30px; font-size: 12px;">Nicio notificare nouă</p>';
+        }
+      }
+    });
+  }
+
+  function markAllRead(e) {
+    if (e) e.stopPropagation();
+    fetch('/api/notificari/marcheaza-tot-citit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN }
+    }).then(r => r.json()).then(data => {
+      if (data.status === 'success') {
+        checkNotifications();
+        showToast('Toate notificările au fost marcate ca citite.', 'success');
+      }
+    });
+  }
+
+  // Toggle Dropdown
+  document.addEventListener('DOMContentLoaded', function() {
+    const bell = document.getElementById('notifBell');
+    const dropdown = document.getElementById('notifDropdown');
+    
+    if (bell && dropdown) {
+      bell.addEventListener('click', function(e) {
+        e.stopPropagation();
+        dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
+        if (dropdown.style.display === 'block') checkNotifications();
+      });
+      
+      document.addEventListener('click', function(e) {
+        if (!dropdown.contains(e.target) && e.target !== bell) {
+          dropdown.style.display = 'none';
+        }
+      });
+    }
+  });
+
+  checkNotifications();
+  setInterval(checkNotifications, 10000); // Every 10 seconds
+
+  window.addEventListener('load', function() {
+    if (!window.socket) return;
+    window.socket.on('notification:new', function(data) {
+      const badge = document.getElementById('notifBadge');
+      if (badge) {
+        const current = parseInt(badge.textContent || '0', 10) || 0;
+        badge.textContent = current + 1;
+        badge.style.display = 'flex';
+      }
+      showToast(data.title + ': ' + data.message, data.type || 'info');
+      playNotificationSound();
+      checkNotifications();
+    });
+  });
+  {% endif %}
+  // Load saved theme and bg on startup
+  document.addEventListener('DOMContentLoaded', () => {
+
+    // Mobile Drawer Trigger Event
+    const navUserPill = document.getElementById('navUserPill');
+    if (navUserPill) {
+      navUserPill.addEventListener('click', function(e) {
+        if (window.innerWidth <= 768) {
+          e.preventDefault();
+          openMobileDrawer();
+        }
+      });
+    }
+  });
+
+  // Mobile Drawer Functions
+  function openMobileDrawer() {
+    const drawer = document.getElementById('mobileDrawer');
+    const overlay = document.getElementById('mobileDrawerOverlay');
+    if (drawer && overlay) {
+      drawer.classList.add('open');
+      overlay.classList.add('show');
+      document.body.style.overflow = 'hidden'; // Prevent body scroll while open
+    }
+  }
+
+  // Close Mobile Drawer
+  function closeMobileDrawer() {
+    const drawer = document.getElementById('mobileDrawer');
+    const overlay = document.getElementById('mobileDrawerOverlay');
+    if (drawer && overlay) {
+      drawer.classList.remove('open');
+      overlay.classList.remove('show');
+      document.body.style.overflow = '';
+    }
+  }
+</script>
+{% block extra_js %}{% endblock %}
+
+<!-- Mobile Form Optimizations (Nivel 1 Quick Wins) -->
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const inputs = document.querySelectorAll('input:not([type="hidden"]):not([type="submit"]):not([type="file"]):not([type="checkbox"]):not([type="radio"])');
+    inputs.forEach(input => {
+      if (!input.hasAttribute('autocomplete')) {
+        input.setAttribute('autocomplete', 'off');
+      }
+      if (input.type === 'number' && !input.hasAttribute('inputmode')) {
+        input.setAttribute('inputmode', 'numeric');
+      }
+    });
+  });
+</script>
+
+<!-- IntersectionObserver for Animations -->
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.style.opacity = '1';
+          entry.target.style.transform = 'translateY(0)';
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1 });
+
+    // Select elements to animate
+    const cards = document.querySelectorAll('.t-card, .game-card, .flip-card, .card');
+    cards.forEach(card => {
+      card.style.opacity = '0';
+      card.style.transform = 'translateY(20px)';
+      card.style.transition = 'opacity 0.6s ease-out, transform 0.6s ease-out';
+      observer.observe(card);
+    });
+  });
+</script>
+
+<!-- PWA Service Worker Registration -->
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/service-worker.js')
+        .then((reg) => console.log('Service Worker registered!', reg))
+        .catch((err) => console.log('Service Worker registration failed:', err));
+    });
+  }
+</script>
+
+<!-- FLOATING CHAT WIDGET -->
+{% include 'components/chat_widget.html' %}
+
+<!-- MOBILE BOTTOM NAV -->
+<div class="mobile-bottom-nav">
+  <a href="{{ url_for('main.index') }}" class="bottom-nav-item {% if request.endpoint == 'main.index' %}active{% endif %}">
+    <i class="fa-solid fa-house"></i>
+    <span>Acasă</span>
+  </a>
+  <a href="{{ url_for('tournaments.list_tournaments') }}" class="bottom-nav-item {% if request.blueprint == 'tournaments' %}active{% endif %}">
+    <i class="fa-solid fa-trophy"></i>
+    <span>Turnee</span>
+  </a>
+  <a href="{{ url_for('main.matches') }}" class="bottom-nav-item {% if request.endpoint == 'main.matches' %}active{% endif %}">
+    <i class="fa-solid fa-crosshairs"></i>
+    <span>Meciuri</span>
+  </a>
+  <a href="{{ url_for('main.games') }}" class="bottom-nav-item {% if request.endpoint == 'main.games' %}active{% endif %}">
+    <i class="fa-solid fa-gamepad"></i>
+    <span>Jocuri</span>
+  </a>
+  <a href="{{ url_for('main.contacte') }}" class="bottom-nav-item {% if request.endpoint == 'main.contacte' %}active{% endif %}">
+    <i class="fa-solid fa-handshake" style="color: #a855f7;"></i>
+    <span style="color: #a855f7;">B2B</span>
+  </a>
+  <a href="{{ url_for('shop.index') }}" class="bottom-nav-item {% if request.blueprint == 'shop' %}active{% endif %}">
+    <i class="fa-solid fa-store" style="color: var(--cyan);"></i>
+    <span style="color: var(--cyan);">{{ current_user.coins if current_user.is_authenticated else 0 }} GP</span>
+  </a>
+</div>
+
+<!-- MOBILE SLIDE-OUT DRAWER -->
+<style>
+  @media (min-width: 769px) {
+    .mobile-drawer, .mobile-drawer-overlay {
+      display: none !important;
+    }
+  }
+</style>
+<div class="mobile-drawer-overlay" id="mobileDrawerOverlay" onclick="closeMobileDrawer()"></div>
+<div class="mobile-drawer" id="mobileDrawer">
+  <div class="drawer-header">
+    <div class="drawer-user-info">
+      {% if current_user.is_authenticated %}
+        {% if current_user.avatar_file and current_user.avatar_file != 'default_user.png' %}
+          <img src="{{ url_for('static', filename='profile_pics/' + current_user.avatar_file) }}" class="drawer-avatar {{ current_user.profile_frame if current_user.profile_frame else '' }}" alt="Avatar">
+        {% else %}
+          <div class="drawer-avatar-fallback {{ current_user.profile_frame if current_user.profile_frame else '' }}">{{ current_user.username[0]|upper }}</div>
+        {% endif %}
+        <div class="drawer-username">{{ current_user.username }}</div>
+      {% else %}
+        <div class="drawer-avatar-fallback"><i class="fa-solid fa-user"></i></div>
+        <div class="drawer-username">Vizitator</div>
+      {% endif %}
+    </div>
+    <button class="drawer-close-btn" onclick="closeMobileDrawer()"><i class="fa-solid fa-xmark"></i></button>
+  </div>
+  
+  {% if current_user.is_authenticated %}
+  <div class="drawer-stats">
+    <div class="drawer-stat-row">
+      <span class="drawer-stat-label">Balanță GP</span>
+      <span class="drawer-stat-value" style="color: var(--cyan);"><i class="fa-solid fa-coins"></i> {{ current_user.coins }} GP</span>
+    </div>
+    <div class="drawer-stat-row">
+      <span class="drawer-stat-label">Nivel</span>
+      <span class="drawer-stat-value">LVL {{ current_user.level or 1 }}</span>
+    </div>
+    <div class="drawer-level-container">
+      {% set xp = current_user.xp or 0 %}
+      {% set xp_next = (current_user.level or 1) * 100 %}
+      {% set fill_pct = (xp / xp_next * 100) | int %}
+      <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--text3); font-weight:800;">
+        <span>XP: {{ xp }}/{{ xp_next }}</span>
+        <span>{{ fill_pct }}%</span>
+      </div>
+      <div class="drawer-level-bar-bg">
+        <div class="drawer-level-bar-fill" style="width: {{ fill_pct }}%;"></div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+  
+  <div class="drawer-menu">
+    {% if current_user.is_authenticated %}
+      <a href="{{ url_for('main.profile', username=current_user.username) }}" class="drawer-link {% if request.endpoint == 'main.profile' %}active{% endif %}" onclick="closeMobileDrawer()"><i class="fa-solid fa-user"></i> Profilul Meu</a>
+      <a href="{{ url_for('main.edit_profile') }}" class="drawer-link {% if request.endpoint == 'main.edit_profile' %}active{% endif %}" onclick="closeMobileDrawer()"><i class="fa-solid fa-user-gear"></i> Setări Cont</a>
+      <a href="{{ url_for('main.betting_history') }}" class="drawer-link {% if request.endpoint == 'main.betting_history' %}active{% endif %}" onclick="closeMobileDrawer()"><i class="fa-solid fa-receipt"></i> Istoric Pariuri</a>
+      <a href="{{ url_for('shop.index') }}" class="drawer-link {% if request.blueprint == 'shop' %}active{% endif %}" onclick="closeMobileDrawer()"><i class="fa-solid fa-store"></i> Magazin GP</a>
+      <a href="{{ url_for('main.leaderboard') }}" class="drawer-link {% if request.endpoint == 'main.leaderboard' %}active{% endif %}" onclick="closeMobileDrawer()"><i class="fa-solid fa-chart-simple"></i> Clasament Global</a>
+      {% if current_user.is_admin %}
+        <a href="{{ url_for('admin.dashboard') }}" class="drawer-link" onclick="closeMobileDrawer()" style="color: #fbbf24;"><i class="fa-solid fa-shield" style="color: #fbbf24;"></i> Panou Admin</a>
+      {% endif %}
+      <a href="{{ url_for('auth.logout') }}" class="drawer-link drawer-link-danger" onclick="closeMobileDrawer()" style="margin-top: auto;"><i class="fa-solid fa-right-from-bracket"></i> Deconectare</a>
+    {% else %}
+      <a href="{{ url_for('auth.login') }}" class="drawer-link" onclick="closeMobileDrawer()"><i class="fa-solid fa-right-to-bracket"></i> Autentificare</a>
+      <a href="{{ url_for('auth.register') }}" class="drawer-link" onclick="closeMobileDrawer()"><i class="fa-solid fa-user-plus"></i> Înregistrare cont</a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Mobile Drawer & Swipe Gestures -->
+<script>
+  const drawer = document.getElementById('mobileDrawer');
+  const drawerOverlay = document.getElementById('mobileDrawerOverlay');
+  
+  function openMobileDrawer() {
+    if (drawer && drawerOverlay) {
+      drawer.classList.add('open');
+      drawerOverlay.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+  }
+  
+  function closeMobileDrawer() {
+    if (drawer && drawerOverlay) {
+      drawer.classList.remove('open');
+      drawerOverlay.classList.remove('open');
+      document.body.style.overflow = '';
+    }
+  }
+
+  // Swipe Gestures Logic
+  let touchStartX = 0;
+  let touchEndX = 0;
+  
+  document.addEventListener('touchstart', e => {
+    touchStartX = e.changedTouches[0].screenX;
+  }, {passive: true});
+
+  document.addEventListener('touchend', e => {
+    touchEndX = e.changedTouches[0].screenX;
+    handleSwipe();
+  }, {passive: true});
+
+  function handleSwipe() {
+    const swipeDist = touchEndX - touchStartX;
+    const swipeThreshold = 60;
+    
+    // Swipe Right (Open Drawer if started near left edge)
+    if (swipeDist > swipeThreshold && touchStartX < 50) {
+      openMobileDrawer();
+    }
+    
+    // Swipe Left (Close Drawer if open)
+    if (swipeDist < -swipeThreshold && drawer && drawer.classList.contains('open')) {
+      closeMobileDrawer();
+    }
+  }
+</script>
+
+<!-- MEGA UPDATE SCRIPTS -->
+<script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/vanilla-tilt/1.8.1/vanilla-tilt.min.js"></script>
+<script>
+  // Initialize Animate On Scroll
+  document.addEventListener('DOMContentLoaded', function() {
+    AOS.init({
+      duration: 800,
+      once: true,
+      offset: 100,
+      easing: 'ease-out-cubic'
+    });
+  });
+
+  // Cursor Glow Micro-Interaction
+  document.addEventListener("mousemove", (e) => {
+    const cards = document.querySelectorAll(".glow-card");
+    for(const card of cards) {
+      const rect = card.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      card.style.setProperty("--mouse-x", `${x}px`);
+      card.style.setProperty("--mouse-y", `${y}px`);
+    }
+  });
+</script>
+
+</body>
+</html>

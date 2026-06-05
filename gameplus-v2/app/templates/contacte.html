@@ -1,0 +1,808 @@
+{% extends 'base.html' %}
+{% block title %}Parteneriate Esports - GamePlus{% endblock %}
+
+{% block content %}
+<style>
+  /* Base Reset & Variables specific to this page */
+  :root {
+    --accent-glow: rgba(0, 229, 255, 0.4);
+    --card-bg: rgba(15, 15, 25, 0.6);
+    --card-border: rgba(255, 255, 255, 0.05);
+  }
+
+  body {
+    background: #050508;
+    color: #fff;
+    font-family: 'Inter', sans-serif;
+    overflow-x: hidden;
+  }
+
+  /* Glassmorphism Utilities */
+  .glass-card {
+    background: var(--card-bg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--card-border);
+    border-radius: 24px;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.4), inset 0 0 15px rgba(255,255,255,0.02);
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+
+  .glass-card:hover {
+    transform: translateY(-8px);
+    border-color: rgba(0, 229, 255, 0.3);
+    box-shadow: 0 25px 45px rgba(0,0,0,0.6), inset 0 0 20px rgba(0, 229, 255, 0.1);
+  }
+
+  /* Hero Section */
+  .hero-section {
+    position: relative;
+    padding: 120px 20px;
+    text-align: center;
+    overflow: hidden;
+  }
+  
+  .hero-glow {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 80vw;
+    height: 80vw;
+    max-width: 800px;
+    max-height: 800px;
+    background: radial-gradient(circle, rgba(0, 229, 255, 0.15) 0%, transparent 70%);
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .hero-content {
+    position: relative;
+    z-index: 1;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  .badge-label {
+    display: inline-block;
+    padding: 8px 16px;
+    background: rgba(0, 229, 255, 0.1);
+    border: 1px solid rgba(0, 229, 255, 0.3);
+    border-radius: 50px;
+    color: var(--cyan);
+    font-size: 14px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 24px;
+    box-shadow: 0 0 20px rgba(0, 229, 255, 0.2);
+  }
+
+  .hero-title {
+    font-size: clamp(48px, 6vw, 82px);
+    font-weight: 900;
+    line-height: 1.1;
+    margin-bottom: 30px;
+    background: linear-gradient(135deg, #fff, #888);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: -2px;
+  }
+
+  .hero-title span {
+    background: linear-gradient(135deg, #00e5ff, #0077ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    position: relative;
+  }
+
+  .hero-desc {
+    font-size: 18px;
+    color: var(--text2);
+    line-height: 1.6;
+    max-width: 700px;
+    margin: 0 auto 50px;
+  }
+
+  /* Stats Grid */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+    max-width: 1200px;
+    margin: -40px auto 80px;
+    padding: 0 20px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .stat-item {
+    text-align: center;
+    padding: 30px 20px;
+  }
+
+  .stat-value {
+    font-size: 42px;
+    font-weight: 900;
+    color: #fff;
+    margin-bottom: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    text-shadow: 0 0 20px rgba(255,255,255,0.2);
+  }
+
+  .stat-label {
+    font-size: 13px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    font-weight: 700;
+  }
+
+  /* Sections General */
+  .section-container {
+    max-width: 1200px;
+    margin: 0 auto 120px;
+    padding: 0 20px;
+  }
+
+  .section-header {
+    text-align: center;
+    margin-bottom: 60px;
+  }
+
+  .section-title {
+    font-size: 42px;
+    font-weight: 900;
+    color: #fff;
+    margin-bottom: 20px;
+  }
+
+  .section-subtitle {
+    font-size: 16px;
+    color: var(--text3);
+    max-width: 600px;
+    margin: 0 auto;
+  }
+
+  /* Solutions / Profiles Grid */
+  .solutions-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 30px;
+  }
+
+  .solution-card {
+    padding: 40px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .solution-icon {
+    font-size: 48px;
+    color: var(--cyan);
+    margin-bottom: 25px;
+    display: inline-block;
+    transition: transform 0.3s ease;
+  }
+
+  .solution-card:hover .solution-icon {
+    transform: scale(1.1) rotate(-5deg);
+  }
+
+  .solution-title {
+    font-size: 24px;
+    font-weight: 800;
+    margin-bottom: 15px;
+  }
+
+  .solution-desc {
+    color: var(--text2);
+    font-size: 15px;
+    line-height: 1.6;
+    margin-bottom: 30px;
+    flex-grow: 1;
+  }
+
+  .solution-btn {
+    align-self: flex-start;
+    padding: 12px 24px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    color: #fff;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    transition: all 0.3s ease;
+  }
+
+  .solution-card:hover .solution-btn {
+    background: var(--cyan);
+    border-color: var(--cyan);
+    color: #000;
+    box-shadow: 0 10px 20px rgba(0, 229, 255, 0.3);
+  }
+
+  /* Process Timeline */
+  .process-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+  }
+
+  .process-step {
+    padding: 30px 25px;
+    position: relative;
+  }
+
+  .process-number {
+    font-size: 64px;
+    font-weight: 900;
+    color: rgba(255,255,255,0.03);
+    position: absolute;
+    top: 10px;
+    right: 20px;
+    font-family: 'JetBrains Mono', monospace;
+    transition: color 0.3s ease;
+  }
+
+  .process-step:hover .process-number {
+    color: rgba(0, 229, 255, 0.1);
+  }
+
+  .process-title {
+    font-size: 18px;
+    font-weight: 800;
+    margin-bottom: 15px;
+    color: #fff;
+    position: relative;
+    z-index: 1;
+  }
+
+  .process-desc {
+    font-size: 14px;
+    color: var(--text3);
+    line-height: 1.6;
+    position: relative;
+    z-index: 1;
+  }
+
+  @media (max-width: 992px) {
+    .process-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 576px) {
+    .process-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* Formats Area */
+  .formats-list {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .format-row {
+    display: flex;
+    align-items: center;
+    padding: 30px 40px;
+    gap: 40px;
+  }
+
+  .format-content {
+    flex: 1;
+  }
+
+  .format-title {
+    font-size: 24px;
+    font-weight: 800;
+    margin-bottom: 10px;
+  }
+
+  .format-subtitle {
+    font-size: 14px;
+    color: var(--cyan);
+    font-weight: 700;
+    margin-bottom: 15px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .format-desc {
+    color: var(--text2);
+    font-size: 15px;
+    line-height: 1.6;
+    margin-bottom: 20px;
+  }
+
+  .format-features {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .feature-tag {
+    padding: 8px 16px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.05);
+    border-radius: 8px;
+    font-size: 12px;
+    color: var(--text3);
+    font-weight: 600;
+  }
+
+  @media (max-width: 768px) {
+    .format-row {
+      flex-direction: column;
+      padding: 25px;
+      gap: 20px;
+    }
+  }
+
+  /* Testimonials */
+  .testimonials-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 30px;
+    margin-bottom: 60px;
+  }
+
+  .testimonial-card {
+    padding: 40px;
+    position: relative;
+  }
+
+  .quote-icon {
+    position: absolute;
+    top: 30px;
+    right: 30px;
+    font-size: 60px;
+    color: rgba(255,255,255,0.03);
+  }
+
+  .testimonial-text {
+    font-size: 18px;
+    color: #fff;
+    font-style: italic;
+    line-height: 1.6;
+    margin-bottom: 30px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .testimonial-author {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+  }
+
+  .author-avatar {
+    width: 50px;
+    height: 50px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 20px;
+    color: var(--cyan);
+  }
+
+  .author-info h4 {
+    margin: 0 0 5px 0;
+    font-size: 16px;
+    font-weight: 800;
+  }
+
+  .author-info p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--text3);
+  }
+
+  @media (max-width: 768px) {
+    .testimonials-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* Clients Marquee */
+  .clients-wrap {
+    overflow: hidden;
+    padding: 40px 0;
+    border-top: 1px solid rgba(255,255,255,0.05);
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    background: rgba(0,0,0,0.2);
+    margin-bottom: 120px;
+  }
+
+  .clients-track {
+    display: flex;
+    gap: 60px;
+    align-items: center;
+    animation: marquee 30s linear infinite;
+    width: max-content;
+  }
+
+  .client-logo {
+    font-size: 24px;
+    font-weight: 900;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    opacity: 0.5;
+    transition: opacity 0.3s ease;
+  }
+
+  .client-logo:hover {
+    opacity: 1;
+    color: #fff;
+  }
+
+  @keyframes marquee {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+
+  /* Contact Form Area */
+  .contact-area {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 60px;
+    align-items: center;
+  }
+
+  .contact-info {
+    padding-right: 40px;
+  }
+
+  .contact-form-box {
+    padding: 50px;
+  }
+
+  .form-group {
+    margin-bottom: 25px;
+  }
+
+  .form-label {
+    display: block;
+    margin-bottom: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .form-input {
+    width: 100%;
+    padding: 16px 20px;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    color: #fff;
+    font-size: 15px;
+    transition: all 0.3s ease;
+    font-family: inherit;
+  }
+
+  .form-input:focus {
+    outline: none;
+    border-color: var(--cyan);
+    box-shadow: 0 0 15px rgba(0,229,255,0.1);
+    background: rgba(0,229,255,0.02);
+  }
+
+  .submit-btn {
+    width: 100%;
+    padding: 18px;
+    background: linear-gradient(135deg, var(--cyan), #0077ff);
+    border: none;
+    border-radius: 12px;
+    color: #000;
+    font-size: 16px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 10px 30px rgba(0,229,255,0.3);
+  }
+
+  .submit-btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 15px 40px rgba(0,229,255,0.4);
+  }
+
+  @media (max-width: 992px) {
+    .contact-area {
+      grid-template-columns: 1fr;
+      gap: 40px;
+    }
+    .contact-info {
+      padding-right: 0;
+      text-align: center;
+    }
+    .contact-form-box {
+      padding: 30px;
+    }
+  }
+</style>
+
+<!-- Hero Section -->
+<section class="hero-section">
+  <div class="hero-glow"></div>
+  <div class="hero-content">
+    <div class="badge-label animate__animated animate__fadeInDown">Platformă de parteneriate Esports</div>
+    <h1 class="hero-title animate__animated animate__fadeInUp animate__delay-1s">Lumea gaming<br><span>vă așteaptă.</span></h1>
+    <p class="hero-desc animate__animated animate__fadeInUp animate__delay-2s">
+      Seria de turnee cu cea mai mare participare. Peste 230.000 de jucători, peste 130 de turnee anuale, 38 de zile de transmisiuni live - iar sezonul este încă în desfășurare. Acum este rândul tău.
+    </p>
+    <a href="#contact" class="submit-btn" style="display: inline-block; width: auto; padding: 16px 40px; color: #000; text-decoration: none;">Explorați soluții</a>
+  </div>
+</section>
+
+<!-- Stats Grid -->
+<div class="stats-grid">
+  <div class="glass-card stat-item">
+    <div class="stat-value">{{ total_users }}</div>
+    <div class="stat-label">Jucători înregistrați</div>
+  </div>
+  <div class="glass-card stat-item">
+    <div class="stat-value">{{ total_tournaments }}</div>
+    <div class="stat-label">Turnee</div>
+  </div>
+  <div class="glass-card stat-item">
+    <div class="stat-value">{{ total_matches }}</div>
+    <div class="stat-label">Meciuri Jucate</div>
+  </div>
+  <div class="glass-card stat-item">
+    <div class="stat-value">{{ total_teams }}</div>
+    <div class="stat-label">Echipe Create</div>
+  </div>
+</div>
+
+<!-- Solutions / Profiles -->
+<section class="section-container">
+  <div class="section-header">
+    <h2 class="section-title">Soluție personalizată</h2>
+    <p class="section-subtitle">Care profil vi se potrivește? Un program dedicat pentru fiecare segment. Alegeți abordarea potrivită și examinați detaliile.</p>
+  </div>
+  
+  <div class="solutions-grid">
+    <div class="glass-card solution-card" style="border-top: 4px solid var(--cyan);">
+      <div style="position: absolute; top: 15px; right: 20px; font-size: 10px; font-weight: 800; color: var(--cyan); letter-spacing: 1px; text-transform: uppercase; background: rgba(0,229,255,0.1); padding: 4px 10px; border-radius: 20px;">Cel mai preferat</div>
+      <i class="fa-solid fa-bullhorn solution-icon"></i>
+      <h3 class="solution-title">Mărci și sponsori</h3>
+      <p class="solution-desc">Gen Z nu vizionează reclame - se înscrie la turnee. Pune-ți brandul pe teren și devii parte din lumea lor activă.</p>
+      <a href="#contact" class="solution-btn">Vizualizați soluțiile</a>
+    </div>
+    
+    <div class="glass-card solution-card">
+      <i class="fa-solid fa-building solution-icon" style="color: #a855f7;"></i>
+      <h3 class="solution-title">Corporativ</h3>
+      <p class="solution-desc">Nu o altă întâlnire de echipă; o cursă de campionat. Găzduiește evenimentul despre care toată echipa ta vorbește luni dimineața.</p>
+      <a href="#contact" class="solution-btn">Soluții corporative</a>
+    </div>
+    
+    <div class="glass-card solution-card">
+      <i class="fa-solid fa-handshake-angle solution-icon" style="color: #ec4899;"></i>
+      <h3 class="solution-title">Consultanță</h3>
+      <p class="solution-desc">Nu trebuie să înțelegeți complexitatea esports - noi o înțelegem deja. Strategia vine prima, apoi urmează competițiile.</p>
+      <a href="#contact" class="solution-btn">Servicii consultanță</a>
+    </div>
+  </div>
+</section>
+
+<!-- Process -->
+<section class="section-container">
+  <div class="section-header">
+    <h2 class="section-title">Nu trebuie să cunoașteți esports</h2>
+    <p class="section-subtitle">Colaborarea noastră trece prin patru pași simpli. Nu sunt necesare cunoștințe tehnice - împărtășiți obiectivul, noi ne ocupăm de restul.</p>
+  </div>
+  
+  <div class="process-grid">
+    <div class="glass-card process-step">
+      <div class="process-number">01</div>
+      <h4 class="process-title">Alinierea obiectivului și a formatului</h4>
+      <p class="process-desc">Vă clarificăm publicul, obiectivul și cronologia împreună. Se recomandă formatul potrivit de joc și turneu.</p>
+    </div>
+    <div class="glass-card process-step">
+      <div class="process-number">02</div>
+      <h4 class="process-title">Configurarea platformei</h4>
+      <p class="process-desc">Sunt pregătite pagina turneului, sistemul de bracket, notificările și infrastructura de difuzare pe GamePlus.</p>
+    </div>
+    <div class="glass-card process-step">
+      <div class="process-number">03</div>
+      <h4 class="process-title">Operațiuni și difuzare</h4>
+      <p class="process-desc">Arbitrii, moderarea jucătorilor, transmisia live și producția de conținut sunt gestionate integral de echipa noastră.</p>
+    </div>
+    <div class="glass-card process-step">
+      <div class="process-number">04</div>
+      <h4 class="process-title">Raportare și KPI</h4>
+      <p class="process-desc">După eveniment, toate datele de performanță și statisticile detaliate ale audienței vă sunt livrate direct.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Formats -->
+<section class="section-container">
+  <div class="section-header">
+    <h2 class="section-title">Formate de parteneriat</h2>
+    <p class="section-subtitle">Indiferent de formatul pe care îl alegeți, noi ne ocupăm de operațiuni în funcție de buget, audiență și obiectiv.</p>
+  </div>
+  
+  <div class="formats-list">
+    <div class="glass-card format-row">
+      <div class="format-content">
+        <h3 class="format-title">Always-ON</h3>
+        <div class="format-subtitle">Prezența mărcii de-a lungul sezonului</div>
+        <p class="format-desc">Un ritm de turneu recurent pe tot parcursul anului, combinat cu finale live spectaculoase și puncte constante de interacțiune cu comunitatea.</p>
+        <div class="format-features">
+          <span class="feature-tag">Program săptămânal/lunar</span>
+          <span class="feature-tag">Transmisie Live</span>
+          <span class="feature-tag">Raportare audiență</span>
+        </div>
+      </div>
+    </div>
+    
+    <div class="glass-card format-row">
+      <div class="format-content">
+        <h3 class="format-title">Jocuri Corporative</h3>
+        <div class="format-subtitle">Format de concurs intern</div>
+        <p class="format-desc">Turnee structurate, de marcă și impecabil gestionate, create special pentru implicarea și coeziunea angajaților tăi.</p>
+        <div class="format-features">
+          <span class="feature-tag">Online / Hibrid</span>
+          <span class="feature-tag">Arbitraj inclus</span>
+          <span class="feature-tag">Clasament angajați</span>
+        </div>
+      </div>
+    </div>
+    
+    <div class="glass-card format-row">
+      <div class="format-content">
+        <h3 class="format-title">Eveniment Personalizat</h3>
+        <div class="format-subtitle">Lansare și design complet custom</div>
+        <p class="format-desc">Un design de eveniment esports complet personalizat, ideal pentru lansări de produse sau campanii majore, care depășesc un simplu pachet standard.</p>
+        <div class="format-features">
+          <span class="feature-tag">Coordonare Influenceri</span>
+          <span class="feature-tag">Producție scenă</span>
+          <span class="feature-tag">Suport multilingv</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Testimonials -->
+<section class="section-container">
+  <div class="section-header">
+    <h2 class="section-title">Ce spun mărcile despre noi?</h2>
+    <p class="section-subtitle">Proiecte reale, rezultate reale și parteneriate durabile.</p>
+  </div>
+  
+  <div class="testimonials-grid">
+    <div class="glass-card testimonial-card">
+      <i class="fa-solid fa-quote-right quote-icon"></i>
+      <p class="testimonial-text">"Nu ne-am fi putut imagina să organizăm un turneu esports pentru angajații noștri la o asemenea scală. Echipa s-a ocupat de întreaga sarcină tehnică și operațională; pur și simplu am experimentat energia și entuziasmul competiției."</p>
+      <div class="testimonial-author">
+        <div class="author-avatar" style="color: #f97316;">TS</div>
+        <div class="author-info">
+          <h4>Türkiye Sigorta</h4>
+          <p>Turneu intern esports</p>
+        </div>
+      </div>
+    </div>
+    
+    <div class="glass-card testimonial-card">
+      <i class="fa-solid fa-quote-right quote-icon"></i>
+      <p class="testimonial-text">"Cu turneul nostru personalizat WinWin, am ajuns la peste 500.000 de fani de gaming. În acea lună, am organizat cel mai urmărit și cel mai implicat turneu esports din întreaga regiune."</p>
+      <div class="testimonial-author">
+        <div class="author-avatar" style="color: #3b82f6;">GY</div>
+        <div class="author-info">
+          <h4>BinBin</h4>
+          <p>WinWin Brand Sponsor</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Clients Marquee -->
+<div class="clients-wrap">
+  <div class="clients-track">
+    <div class="client-logo">Paycell</div>
+    <div class="client-logo">Türkiye Sigorta</div>
+    <div class="client-logo">BinBin</div>
+    <div class="client-logo">Krafton</div>
+    <div class="client-logo">Turkcell Gaming</div>
+    <div class="client-logo">Riot Games</div>
+    <div class="client-logo">Tencent</div>
+    <div class="client-logo">Moonton</div>
+    <!-- Duplicate for endless scroll effect -->
+    <div class="client-logo">Paycell</div>
+    <div class="client-logo">Türkiye Sigorta</div>
+    <div class="client-logo">BinBin</div>
+    <div class="client-logo">Krafton</div>
+    <div class="client-logo">Turkcell Gaming</div>
+    <div class="client-logo">Riot Games</div>
+    <div class="client-logo">Tencent</div>
+    <div class="client-logo">Moonton</div>
+  </div>
+</div>
+
+<!-- Contact Form -->
+<section id="contact" class="section-container">
+  <div class="glass-card contact-area">
+    <div class="contact-info">
+      <h2 class="section-title" style="text-align: left; margin-bottom: 20px;">Sunteți gata să lucrați împreună?</h2>
+      <p class="section-subtitle" style="text-align: left; margin: 0 0 30px 0;">Spuneți-ne despre proiectul, obiectivul și calendarul dvs. Echipa noastră de experți va pregăti o propunere complet personalizată pentru brandul tău.</p>
+      
+      <div style="display: flex; flex-direction: column; gap: 20px;">
+        <div style="display: flex; align-items: center; gap: 15px;">
+          <div style="width: 40px; height: 40px; border-radius: 50%; background: rgba(0,229,255,0.1); display: flex; align-items: center; justify-content: center; color: var(--cyan);"><i class="fa-solid fa-envelope"></i></div>
+          <div>
+            <div style="font-size: 12px; color: var(--text3); font-weight: 700; text-transform: uppercase;">E-mail</div>
+            <div style="font-size: 16px; font-weight: 800; color: white;">business@gameplus.ro</div>
+          </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 15px;">
+          <div style="width: 40px; height: 40px; border-radius: 50%; background: rgba(0,229,255,0.1); display: flex; align-items: center; justify-content: center; color: var(--cyan);"><i class="fa-solid fa-map-location-dot"></i></div>
+          <div>
+            <div style="font-size: 12px; color: var(--text3); font-weight: 700; text-transform: uppercase;">Locație HQ</div>
+            <div style="font-size: 16px; font-weight: 800; color: white;">București, România</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="contact-form-box" style="background: rgba(0,0,0,0.4); border-radius: 20px;">
+      <form method="POST" action="{{ url_for('main.contacte') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group">
+          <label class="form-label">Numele companiei</label>
+          <input type="text" name="company" class="form-input" required placeholder="Ex: compania mea SRL">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nume complet</label>
+          <input type="text" name="name" class="form-input" required placeholder="Popescu Ion">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Adresă de e-mail</label>
+          <input type="email" name="email" class="form-input" required placeholder="nume@companie.ro">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Ce soluție vă interesează?</label>
+          <select name="solution" class="form-input" required style="appearance: none; background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%2300E5FF%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E'); background-repeat: no-repeat; background-position: right .7em top 50%; background-size: .65em auto;">
+            <option value="" disabled selected>Alegeți o opțiune</option>
+            <option value="Mărci și sponsori">Mărci și sponsori</option>
+            <option value="Corporativ">Turnee Corporative</option>
+            <option value="Consultanță">Servicii Consultanță</option>
+            <option value="Altceva">Altceva</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Descrieți proiectul sau obiectivul</label>
+          <textarea name="message" class="form-input" rows="4" required placeholder="Oferiți-ne câteva detalii de început..."></textarea>
+        </div>
+        <button type="submit" class="submit-btn">Solicitați o propunere <i class="fa-solid fa-arrow-right" style="margin-left: 8px;"></i></button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- Footer Copy -->
+<div style="text-align: center; margin-bottom: 30px; font-size: 13px; color: var(--text3); font-weight: 600;">
+  © 2026 GamePlus / TETO. Toate drepturile rezervate.
+</div>
+
+{% endblock %}

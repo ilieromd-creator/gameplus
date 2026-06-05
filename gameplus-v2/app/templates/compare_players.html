@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+{% block title %}{{ p1.user.username }} vs {{ p2.user.username }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.cmp-wrap { max-width: 900px; margin: 0 auto; padding: 40px 20px 80px; }
+.cmp-head { text-align: center; margin-bottom: 36px; }
+.cmp-head h1 { font-size: 2rem; font-weight: 900; color: white; text-transform: uppercase; letter-spacing: 1px; }
+.cmp-players { display: grid; grid-template-columns: 1fr auto 1fr; gap: 20px; align-items: center; margin-bottom: 36px; }
+.cmp-player { text-align: center; }
+.cmp-avatar { width: 100px; height: 100px; border-radius: 20px; object-fit: cover; margin: 0 auto 12px; display: block; border: 3px solid rgba(0,229,255,0.3); }
+.cmp-avatar-ph { width: 100px; height: 100px; border-radius: 20px; margin: 0 auto 12px; display: grid; place-items: center; font-size: 40px; font-weight: 900; color: var(--cyan); background: rgba(0,0,0,0.5); border: 3px solid rgba(0,229,255,0.3); }
+.cmp-name { font-size: 20px; font-weight: 900; color: white; }
+.cmp-name a { color: white; text-decoration: none; }
+.cmp-vs { font-size: 28px; font-weight: 900; color: #ff0055; text-shadow: 0 0 20px rgba(255,0,85,0.5); }
+.cmp-row { display: grid; grid-template-columns: 1fr auto 1fr; gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+.cmp-val { font-size: 24px; font-weight: 900; text-align: center; }
+.cmp-val.left { text-align: right; }
+.cmp-val.right { text-align: left; }
+.cmp-label { font-size: 12px; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; font-weight: 700; text-align: center; white-space: nowrap; }
+.cmp-win { color: #10b981 !important; }
+.cmp-lose { color: var(--text3); }
+.h2h-box { background: rgba(20,20,31,0.6); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 24px; margin-bottom: 24px; }
+.h2h-title { font-size: 14px; font-weight: 800; color: white; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 18px; text-align: center; }
+.h2h-score { display: flex; align-items: center; justify-content: center; gap: 24px; }
+.h2h-num { font-size: 48px; font-weight: 900; }
+.h2h-sep { font-size: 24px; color: var(--text3); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="cmp-wrap">
+  <div class="cmp-head">
+    <h1>Comparație Jucători</h1>
+  </div>
+
+  <!-- Jucătorii -->
+  <div class="cmp-players">
+    <div class="cmp-player">
+      {% if p1.user.avatar_file and p1.user.avatar_file != 'default_user.png' %}
+        <img src="{{ url_for('static', filename='profile_pics/' + p1.user.avatar_file) }}" class="cmp-avatar">
+      {% else %}
+        <div class="cmp-avatar-ph">{{ p1.user.username[0].upper() }}</div>
+      {% endif %}
+      <div class="cmp-name"><a href="{{ url_for('main.profile', username=p1.user.username) }}">{{ p1.user.username }}</a></div>
+    </div>
+    <div class="cmp-vs">VS</div>
+    <div class="cmp-player">
+      {% if p2.user.avatar_file and p2.user.avatar_file != 'default_user.png' %}
+        <img src="{{ url_for('static', filename='profile_pics/' + p2.user.avatar_file) }}" class="cmp-avatar">
+      {% else %}
+        <div class="cmp-avatar-ph">{{ p2.user.username[0].upper() }}</div>
+      {% endif %}
+      <div class="cmp-name"><a href="{{ url_for('main.profile', username=p2.user.username) }}">{{ p2.user.username }}</a></div>
+    </div>
+  </div>
+
+  <!-- Întâlniri directe -->
+  {% if direct_matches %}
+  <div class="h2h-box">
+    <div class="h2h-title"><i class="fa-solid fa-swords" style="color: #ff0055;"></i> Întâlniri Directe ({{ direct_matches|length }})</div>
+    <div class="h2h-score">
+      <div class="h2h-num {% if h2h_user1_wins > h2h_user2_wins %}cmp-win{% else %}cmp-lose{% endif %}">{{ h2h_user1_wins }}</div>
+      <div class="h2h-sep">-</div>
+      <div class="h2h-num {% if h2h_user2_wins > h2h_user1_wins %}cmp-win{% else %}cmp-lose{% endif %}">{{ h2h_user2_wins }}</div>
+    </div>
+  </div>
+  {% else %}
+  <div class="h2h-box" style="text-align: center; color: var(--text3); font-size: 14px;">
+    <i class="fa-solid fa-circle-info"></i> Acești doi jucători nu s-au întâlnit încă într-un meci.
+  </div>
+  {% endif %}
+
+  <!-- Comparație statistici -->
+  <div class="h2h-box">
+    <div class="cmp-row">
+      <div class="cmp-val left {% if p1.win_rate > p2.win_rate %}cmp-win{% endif %}">{{ p1.win_rate }}%</div>
+      <div class="cmp-label">Win Rate</div>
+      <div class="cmp-val right {% if p2.win_rate > p1.win_rate %}cmp-win{% endif %}">{{ p2.win_rate }}%</div>
+    </div>
+    <div class="cmp-row">
+      <div class="cmp-val left {% if p1.wins > p2.wins %}cmp-win{% endif %}">{{ p1.wins }}</div>
+      <div class="cmp-label">Victorii</div>
+      <div class="cmp-val right {% if p2.wins > p1.wins %}cmp-win{% endif %}">{{ p2.wins }}</div>
+    </div>
+    <div class="cmp-row">
+      <div class="cmp-val left">{{ p1.total }}</div>
+      <div class="cmp-label">Meciuri Jucate</div>
+      <div class="cmp-val right">{{ p2.total }}</div>
+    </div>
+    <div class="cmp-row">
+      <div class="cmp-val left {% if p1.trophies > p2.trophies %}cmp-win{% endif %}">{{ p1.trophies }}</div>
+      <div class="cmp-label">Trofee</div>
+      <div class="cmp-val right {% if p2.trophies > p1.trophies %}cmp-win{% endif %}">{{ p2.trophies }}</div>
+    </div>
+    <div class="cmp-row">
+      <div class="cmp-val left {% if p1.level > p2.level %}cmp-win{% endif %}">{{ p1.level }}</div>
+      <div class="cmp-label">Nivel</div>
+      <div class="cmp-val right {% if p2.level > p1.level %}cmp-win{% endif %}">{{ p2.level }}</div>
+    </div>
+    <div class="cmp-row" style="border-bottom: none;">
+      <div class="cmp-val left {% if p1.elo > p2.elo %}cmp-win{% endif %}">{{ p1.elo }}</div>
+      <div class="cmp-label">ELO Rating</div>
+      <div class="cmp-val right {% if p2.elo > p1.elo %}cmp-win{% endif %}">{{ p2.elo }}</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

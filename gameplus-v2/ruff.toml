@@ -1,0 +1,14 @@
+[format]
+line-length = 88
+skip-magic-trailing-comma = false
+
+[lint]
+select = ["E", "F", "W", "C9"]
+ignore = [
+    "E501",  # linie prea lunga (manevrata de formatator)
+    "F401",  # import nefolosit (putem avea importuri conditionale)
+]
+per-file-ignores = {
+    "migrations/versions/*" = ["N806"],  # permis pt nume de migratie
+    "app/templates/*" = ["E501"], # ignora erori de lungime in template-uri
+}

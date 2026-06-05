@@ -1,0 +1,388 @@
+{% extends "base.html" %}
+{% block title %}Echipa {{ team.name }} - GamePlus{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 40px; padding-bottom: 60px;">
+  
+  <!-- Banner Header Echipa -->
+  <div style="position: relative; border-radius: 24px; overflow: hidden; margin-bottom: 40px; box-shadow: 0 20px 50px rgba(0,0,0,0.5);">
+    <!-- Fundal Banner -->
+    <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(to right, rgba(10,10,20,0.95) 0%, rgba(10,10,20,0.7) 100%), url('https://images.unsplash.com/photo-1542751371-adc38448a05e?ixlib=rb-1.2.1&auto=format&fit=crop&w=1350&q=80') center/cover; z-index: 0;"></div>
+    
+    <!-- Strălucire Ambientală -->
+    <div style="position: absolute; top: -100px; left: -100px; width: 400px; height: 400px; background: var(--cyan); filter: blur(120px); opacity: 0.15; border-radius: 50%; z-index: 1;"></div>
+
+    <div style="position: relative; z-index: 2; padding: 40px; display: flex; flex-wrap: wrap; gap: 30px; align-items: stretch;">
+      
+      <!-- Logo Echipa -->
+      <div style="flex-shrink: 0; width: 160px; height: 160px; border-radius: 20px; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); backdrop-filter: blur(10px); display: flex; justify-content: center; align-items: center; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.5), inset 0 0 20px rgba(0,229,255,0.1);">
+        {% if team.logo_file and team.logo_file != 'default_team.png' %}
+          <img src="{{ url_for('static', filename='team_pics/' + team.logo_file) }}" alt="Logo Echipa" style="width: 100%; height: 100%; object-fit: contain; padding: 10px;">
+        {% else %}
+          <span style="font-size: 64px; font-weight: 900; color: var(--cyan); text-shadow: 0 0 20px rgba(0,229,255,0.5);">{{ team.name[0] | upper }}</span>
+        {% endif %}
+      </div>
+      
+      <!-- Detalii Principale -->
+      <div style="flex: 1; display: flex; flex-direction: column; justify-content: center;">
+        <h1 style="font-size: 42px; font-weight: 900; margin: 0 0 10px 0; color: white; display: flex; align-items: center; gap: 15px; text-transform: uppercase; letter-spacing: 1px;">
+          <span style="background: rgba(0,229,255,0.1); border: 1px solid var(--cyan); color: var(--cyan); padding: 4px 12px; border-radius: 8px; font-size: 18px; font-weight: 900; box-shadow: 0 0 15px rgba(0,229,255,0.2);">{{ team.tag }}</span>
+          {{ team.name }}
+          {% if team.is_verified %}
+            <i class="fa-solid fa-circle-check" style="color: var(--cyan); font-size: 28px; text-shadow: 0 0 15px rgba(0,229,255,0.5);" title="Echipă Verificată Oficial"></i>
+          {% endif %}
+        </h1>
+        
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px;">
+          <!-- Joc Principal -->
+          <div style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); padding: 6px 14px; border-radius: 6px; display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; color: white; text-transform: uppercase; letter-spacing: 1px;">
+            <i class="fa-solid fa-gamepad" style="color: var(--cyan);"></i> {{ team.game }}
+          </div>
+          
+          <!-- Țara -->
+          {% if team.country and team.country in countries %}
+          <div style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); padding: 6px 14px; border-radius: 6px; display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; color: white; text-transform: uppercase; letter-spacing: 1px;">
+            <img src="{{ url_for('static', filename='flags/' ~ (team.country|lower if team.country != 'INT' else 'un') ~ '.svg') }}" style="width: 16px; border-radius: 2px;">
+            {{ countries[team.country].name }}
+          </div>
+          {% endif %}
+          
+          <!-- Membri -->
+          <div style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); padding: 6px 14px; border-radius: 6px; display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; color: white; text-transform: uppercase; letter-spacing: 1px;">
+            <i class="fa-solid fa-users" style="color: var(--cyan);"></i> {{ team.members.count() }} Membri
+          </div>
+        </div>
+        
+        <!-- Socials & Platforms -->
+        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+          {% if team.platforms %}
+            {% for p in team.platforms.split(', ') %}
+              <span style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.05); padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: 700; color: var(--text3); text-transform: uppercase;">{{ p }}</span>
+            {% endfor %}
+          {% endif %}
+          
+          {% if team.social_discord %}
+            <a href="{{ team.social_discord }}" target="_blank" style="background: rgba(88, 101, 242, 0.1); border: 1px solid rgba(88, 101, 242, 0.3); color: #5865F2; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: 800; text-transform: uppercase; text-decoration: none; display: flex; align-items: center; gap: 5px;"><i class="fa-brands fa-discord"></i> Discord</a>
+          {% endif %}
+          {% if team.social_twitter %}
+            <a href="{{ team.social_twitter }}" target="_blank" style="background: rgba(29, 161, 242, 0.1); border: 1px solid rgba(29, 161, 242, 0.3); color: #1DA1F2; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: 800; text-transform: uppercase; text-decoration: none; display: flex; align-items: center; gap: 5px;"><i class="fa-brands fa-twitter"></i> Twitter</a>
+          {% endif %}
+          {% if team.social_instagram %}
+            <a href="{{ team.social_instagram }}" target="_blank" style="background: rgba(225, 48, 108, 0.1); border: 1px solid rgba(225, 48, 108, 0.3); color: #E1306C; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: 800; text-transform: uppercase; text-decoration: none; display: flex; align-items: center; gap: 5px;"><i class="fa-brands fa-instagram"></i> Instagram</a>
+          {% endif %}
+        </div>
+      </div>
+      
+      <!-- Acțiuni (Dreapta sus) -->
+      <div style="display: flex; flex-direction: column; gap: 10px; align-items: stretch; justify-content: center; min-width: 200px;">
+        
+        {% if current_user.is_authenticated %}
+          {% if current_user.id == team.owner_id or current_user.is_admin %}
+            <a href="{{ url_for('teams.edit', id=team.id) }}" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: white; text-align: center; padding: 12px; border-radius: 8px; font-size: 13px; font-weight: 800; text-transform: uppercase; text-decoration: none; transition: all 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.1)'" onmouseout="this.style.background='rgba(255,255,255,0.05)'">
+              <i class="fa-solid fa-pen-to-square"></i> Editează Echipa
+            </a>
+            
+            {% if current_user.is_admin %}
+              <form action="{{ url_for('admin.toggle_verify_team', tid=team.id) }}" method="POST" style="margin: 0;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" style="width: 100%; background: {% if team.is_verified %}rgba(239, 68, 68, 0.1){% else %}rgba(0, 229, 255, 0.1){% endif %}; border: 1px solid {% if team.is_verified %}#ef4444{% else %}var(--cyan){% endif %}; color: {% if team.is_verified %}#f87171{% else %}var(--cyan){% endif %}; font-size: 13px; font-weight: 800; padding: 12px; border-radius: 8px; text-transform: uppercase; cursor: pointer; transition: all 0.2s;">
+                  <i class="fa-solid {% if team.is_verified %}fa-xmark{% else %}fa-check{% endif %}"></i> {% if team.is_verified %}Revocă Verificare{% else %}Verifică Oficial{% endif %}
+                </button>
+              </form>
+            {% endif %}
+            
+          {% elif not team.members.filter_by(user_id=current_user.id).first() %}
+            <form action="{{ url_for('teams.apply', id=team.id) }}" method="POST" style="margin: 0;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" style="width: 100%; background: var(--cyan); color: #000; border: none; padding: 14px; border-radius: 8px; font-size: 14px; font-weight: 900; text-transform: uppercase; cursor: pointer; box-shadow: 0 0 20px rgba(0,229,255,0.4); transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.02)'" onmouseout="this.style.transform='none'">
+                <i class="fa-solid fa-right-to-bracket"></i> Aplică în Echipă
+              </button>
+            </form>
+          {% endif %}
+        {% else %}
+          <a href="{{ url_for('auth.login') }}" style="background: var(--cyan); color: #000; text-align: center; padding: 14px; border-radius: 8px; font-size: 14px; font-weight: 900; text-transform: uppercase; text-decoration: none; box-shadow: 0 0 20px rgba(0,229,255,0.4);">
+            Loghează-te pentru a aplica
+          </a>
+        {% endif %}
+        
+      </div>
+    </div>
+  </div>
+
+  <!-- Sponsori Echipa -->
+  {% if team.sponsor1_file or team.sponsor2_file %}
+    <div style="background: rgba(10,10,20,0.6); border: 1px solid rgba(255,255,255,0.05); border-radius: 16px; padding: 20px; margin-bottom: 40px; display: flex; flex-direction: column; align-items: center; gap: 15px; backdrop-filter: blur(10px);">
+      <span style="font-size: 12px; font-weight: 900; text-transform: uppercase; color: var(--text3); letter-spacing: 2px;">Susținut de</span>
+      <div style="display: flex; gap: 30px; flex-wrap: wrap; justify-content: center; align-items: center;">
+        {% if team.sponsor1_file %}
+          <img src="{{ url_for('static', filename='team_pics/sponsors/' + team.sponsor1_file) }}" alt="Sponsor 1" style="height: 40px; object-fit: contain; max-width: 200px; filter: grayscale(100%) brightness(200%); opacity: 0.7; transition: all 0.3s;" onmouseover="this.style.filter='none'; this.style.opacity='1';">
+        {% endif %}
+        {% if team.sponsor2_file %}
+          <img src="{{ url_for('static', filename='team_pics/sponsors/' + team.sponsor2_file) }}" alt="Sponsor 2" style="height: 40px; object-fit: contain; max-width: 200px; filter: grayscale(100%) brightness(200%); opacity: 0.7; transition: all 0.3s;" onmouseover="this.style.filter='none'; this.style.opacity='1';">
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+
+  <!-- Conținut Principal (Roster + Sidebar) -->
+  <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 30px; align-items: start;">
+    
+    <!-- Left Column (Despre & Roster) -->
+    <div>
+      {% if team.description %}
+        <div style="margin-bottom: 40px;">
+          <h2 style="font-size: 20px; font-weight: 900; margin-bottom: 15px; color: white; display: flex; align-items: center; gap: 10px; text-transform: uppercase;">
+            <i class="fa-solid fa-align-left" style="color: var(--cyan);"></i> Despre Echipă
+          </h2>
+          <div style="background: rgba(10,10,20,0.4); border: 1px solid rgba(255,255,255,0.05); padding: 25px; border-radius: 16px; color: var(--text2); line-height: 1.7; font-size: 15px;">
+            {{ team.description }}
+          </div>
+        </div>
+      {% endif %}
+
+              <div style="margin-top: 40px;">
+          <div style="display: flex; flex-direction: column; align-items: flex-start; margin-bottom: 20px; gap: 15px;">
+            {% if current_user.is_authenticated and current_user.id == team.owner_id %}
+            <form method="POST" action="{{ url_for('teams.invite_member', id=team.id) }}" style="display: flex; gap: 10px; align-items: center; margin: 0; background: rgba(255,255,255,0.02); padding: 5px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.05);">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="text" name="username" placeholder="Nume utilizator..." required style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); color: white; padding: 10px 15px; border-radius: 8px; font-size: 13px; outline: none; min-width: 150px;">
+              <button type="submit" style="background: linear-gradient(135deg, rgba(255, 165, 0, 0.2), rgba(255, 165, 0, 0.05)); border: 1px solid rgba(255, 165, 0, 0.4); color: orange; padding: 10px 20px; border-radius: 8px; font-size: 13px; font-weight: 800; cursor: pointer; text-transform: uppercase; transition: 0.2s;" onmouseover="this.style.background='rgba(255,165,0,0.3)'" onmouseout="this.style.background='linear-gradient(135deg, rgba(255, 165, 0, 0.2), rgba(255, 165, 0, 0.05))'">
+                <i class="fa-solid fa-user-plus"></i> Invită
+              </button>
+            </form>
+            {% endif %}
+            
+            <h2 style="font-size: 20px; font-weight: 900; margin: 0; color: white; display: flex; align-items: center; gap: 10px; text-transform: uppercase;">
+              <i class="fa-solid fa-users" style="color: var(--cyan);"></i> Roster Activ
+            </h2>
+          </div>
+
+        {# ─── TITULARI (max 4) ─────────────────────────────── #}
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+          <span style="font-size: 13px; font-weight: 800; color: var(--cyan); text-transform: uppercase; letter-spacing: 1px;">
+            <i class="fa-solid fa-shield-halved"></i> Titulari
+          </span>
+          <span style="font-size: 13px; font-weight: 900; color: {% if team.starter_count() >= team.MAX_STARTERS %}#4ade80{% else %}var(--text3){% endif %};">
+            {{ team.starter_count() }} / {{ team.MAX_STARTERS }}
+          </span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 15px; margin-bottom: 25px;">
+          {% for member in team.members if member.role in ['leader', 'captain', 'player'] %}
+            {% set border_color = 'var(--cyan)' if member.role == 'leader' else 'rgba(255,255,255,0.2)' %}
+            <div style="background: rgba(10,10,20,0.6); border: 1px solid rgba(255,255,255,0.05); border-left: 4px solid {{ border_color }}; border-radius: 12px; padding: 15px; display: flex; justify-content: space-between; align-items: center; transition: transform 0.2s, background 0.2s;" onmouseover="this.style.transform='translateY(-2px)'; this.style.background='rgba(255,255,255,0.05)';" onmouseout="this.style.transform='none'; this.style.background='rgba(10,10,20,0.6)';">
+              <div style="display: flex; align-items: center; gap: 15px;">
+                <div style="width: 50px; height: 50px; border-radius: 10px; overflow: hidden; background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center;">
+                  {% if member.user.avatar_file and member.user.avatar_file != 'default_user.png' %}
+                    <img src="{{ url_for('static', filename='profile_pics/' ~ member.user.avatar_file) }}" alt="{{ member.user.username }}" style="width: 100%; height: 100%; object-fit: cover;">
+                  {% else %}
+                    <span style="font-size: 20px; font-weight: bold; color: var(--text3);">{{ member.user.username[0] | upper }}</span>
+                  {% endif %}
+                </div>
+                <div>
+                  <a href="{{ url_for('main.profile', username=member.user.username) }}" style="color: white; text-decoration: none; font-weight: 800; font-size: 16px; display: block; margin-bottom: 2px;">
+                    {{ member.user.username }}
+                  </a>
+                  {% set role_bg = 'rgba(0,229,255,0.1)' if member.role == 'leader' else 'rgba(255,255,255,0.05)' %}
+                  {% set role_fg = 'var(--cyan)' if member.role == 'leader' else 'var(--text3)' %}
+                  <span style="font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px; text-transform: uppercase; background: {{ role_bg }}; color: {{ role_fg }}; border: 1px solid rgba(255,255,255,0.1);">
+                    {% if member.role == 'leader' %}FONDATOR{% elif member.role == 'captain' %}CĂPITAN{% else %}JUCĂTOR{% endif %}
+                  </span>
+                </div>
+              </div>
+              {% if current_user.is_authenticated and current_user.id == team.owner_id and member.role != 'leader' %}
+                <form method="POST" action="{{ url_for('teams.remove_member', team_id=team.id, user_id=member.user.id) }}" style="margin: 0;" onsubmit="return confirm('Ești sigur că elimini acest membru?');">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" style="background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: #f87171; width: 30px; height: 30px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s;" title="Elimină Jucător" onmouseover="this.style.background='#ef4444'; this.style.color='white';" onmouseout="this.style.background='rgba(239,68,68,0.1)'; this.style.color='#f87171';">
+                    <i class="fa-solid fa-xmark"></i>
+                  </button>
+                </form>
+              {% elif current_user.is_authenticated and current_user.id == member.user_id and member.role != 'leader' %}
+                <form method="POST" action="{{ url_for('teams.remove_member', team_id=team.id, user_id=member.user.id) }}" style="margin: 0;" onsubmit="return confirm('Ești sigur că vrei să părăsești echipa?');">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" style="background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: #f87171; font-size: 11px; font-weight: 800; padding: 6px 12px; border-radius: 6px; cursor: pointer; text-transform: uppercase;">Ieși</button>
+                </form>
+              {% endif %}
+            </div>
+          {% endfor %}
+          {# Sloturi goale titulari #}
+          {% for _ in range(team.MAX_STARTERS - team.starter_count()) %}
+            <div style="background: rgba(10,10,20,0.3); border: 1px dashed rgba(255,255,255,0.1); border-radius: 12px; padding: 15px; display: flex; align-items: center; gap: 15px; opacity: 0.5;">
+              <div style="width: 50px; height: 50px; border-radius: 10px; background: rgba(255,255,255,0.03); display: flex; justify-content: center; align-items: center;">
+                <i class="fa-solid fa-user-plus" style="color: var(--text3);"></i>
+              </div>
+              <span style="font-size: 13px; font-weight: 700; color: var(--text3); text-transform: uppercase;">Slot liber</span>
+            </div>
+          {% endfor %}
+        </div>
+
+        {# ─── REZERVE (max 2) ──────────────────────────────── #}
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+          <span style="font-size: 13px; font-weight: 800; color: orange; text-transform: uppercase; letter-spacing: 1px;">
+            <i class="fa-solid fa-rotate"></i> Rezerve
+          </span>
+          <span style="font-size: 13px; font-weight: 900; color: var(--text3);">
+            {{ team.sub_count() }} / {{ team.MAX_SUBS }}
+          </span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 15px;">
+          {% for member in team.members if member.role == 'sub' %}
+            <div style="background: rgba(10,10,20,0.6); border: 1px solid rgba(255,255,255,0.05); border-left: 4px solid orange; border-radius: 12px; padding: 15px; display: flex; justify-content: space-between; align-items: center; transition: transform 0.2s, background 0.2s;" onmouseover="this.style.transform='translateY(-2px)'; this.style.background='rgba(255,255,255,0.05)';" onmouseout="this.style.transform='none'; this.style.background='rgba(10,10,20,0.6)';">
+              <div style="display: flex; align-items: center; gap: 15px;">
+                <div style="width: 50px; height: 50px; border-radius: 10px; overflow: hidden; background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center;">
+                  {% if member.user.avatar_file and member.user.avatar_file != 'default_user.png' %}
+                    <img src="{{ url_for('static', filename='profile_pics/' ~ member.user.avatar_file) }}" alt="{{ member.user.username }}" style="width: 100%; height: 100%; object-fit: cover;">
+                  {% else %}
+                    <span style="font-size: 20px; font-weight: bold; color: var(--text3);">{{ member.user.username[0] | upper }}</span>
+                  {% endif %}
+                </div>
+                <div>
+                  <a href="{{ url_for('main.profile', username=member.user.username) }}" style="color: white; text-decoration: none; font-weight: 800; font-size: 16px; display: block; margin-bottom: 2px;">
+                    {{ member.user.username }}
+                  </a>
+                  <span style="font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px; text-transform: uppercase; background: rgba(255,165,0,0.1); color: orange; border: 1px solid rgba(255,165,0,0.2);">REZERVĂ</span>
+                </div>
+              </div>
+              {% if current_user.is_authenticated and current_user.id == team.owner_id %}
+                <form method="POST" action="{{ url_for('teams.remove_member', team_id=team.id, user_id=member.user.id) }}" style="margin: 0;" onsubmit="return confirm('Ești sigur că elimini acest membru?');">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" style="background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: #f87171; width: 30px; height: 30px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s;" title="Elimină" onmouseover="this.style.background='#ef4444'; this.style.color='white';" onmouseout="this.style.background='rgba(239,68,68,0.1)'; this.style.color='#f87171';">
+                    <i class="fa-solid fa-xmark"></i>
+                  </button>
+                </form>
+              {% elif current_user.is_authenticated and current_user.id == member.user_id %}
+                <form method="POST" action="{{ url_for('teams.remove_member', team_id=team.id, user_id=member.user.id) }}" style="margin: 0;" onsubmit="return confirm('Ești sigur că vrei să părăsești echipa?');">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" style="background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: #f87171; font-size: 11px; font-weight: 800; padding: 6px 12px; border-radius: 6px; cursor: pointer; text-transform: uppercase;">Ieși</button>
+                </form>
+              {% endif %}
+            </div>
+          {% endfor %}
+          {# Sloturi goale rezerve #}
+          {% for _ in range(team.MAX_SUBS - team.sub_count()) %}
+            <div style="background: rgba(10,10,20,0.3); border: 1px dashed rgba(255,165,0,0.15); border-radius: 12px; padding: 15px; display: flex; align-items: center; gap: 15px; opacity: 0.5;">
+              <div style="width: 50px; height: 50px; border-radius: 10px; background: rgba(255,165,0,0.03); display: flex; justify-content: center; align-items: center;">
+                <i class="fa-solid fa-user-plus" style="color: orange;"></i>
+              </div>
+              <span style="font-size: 13px; font-weight: 700; color: var(--text3); text-transform: uppercase;">Slot rezervă liber</span>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    
+    <!-- Right Column (Trofee, Chat, Invites) -->
+    <div style="display: flex; flex-direction: column; gap: 30px;">
+      
+      <!-- Trofee -->
+      <div>
+        <h2 style="font-size: 16px; font-weight: 900; margin-bottom: 15px; color: white; display: flex; align-items: center; gap: 10px; text-transform: uppercase;">
+          <i class="fa-solid fa-trophy" style="color: #fbbf24;"></i> Vitrina Trofee
+        </h2>
+        <div style="background: rgba(10,10,20,0.6); border: 1px solid rgba(255,255,255,0.05); border-radius: 16px; padding: 20px;">
+          {% set won_tournaments = team.tournaments_won %}
+          {% if won_tournaments %}
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;">
+              {% for t in won_tournaments %}
+                <div style="background: rgba(0,0,0,0.4); border: 1px solid rgba(251, 191, 36, 0.2); border-radius: 8px; padding: 15px 10px; text-align: center; display: flex; flex-direction: column; align-items: center;">
+                  <i class="fa-solid fa-trophy" style="font-size: 24px; color: #fbbf24; margin-bottom: 8px; filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.4));"></i>
+                  <span style="font-size: 11px; font-weight: 800; color: white; text-transform: uppercase; line-height: 1.2;">{{ t.name }}</span>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div style="text-align: center; color: var(--text3); font-size: 13px; padding: 20px 0;">
+              <i class="fa-solid fa-ghost" style="font-size: 24px; opacity: 0.5; margin-bottom: 10px;"></i>
+              <br>Niciun trofeu câștigat momentan.
+            </div>
+          {% endif %}
+        </div>
+      </div>
+      
+      <!-- Team Chat (Doar Membri) -->
+      {% if current_user.is_authenticated and team.members.filter_by(user_id=current_user.id).first() %}
+        <div>
+          <h2 style="font-size: 16px; font-weight: 900; margin-bottom: 15px; color: white; display: flex; align-items: center; gap: 10px; text-transform: uppercase;">
+            <i class="fa-solid fa-comment-dots" style="color: var(--cyan);"></i> Chat Intern
+          </h2>
+          <div style="background: rgba(10,10,20,0.6); border: 1px solid rgba(255,255,255,0.05); border-radius: 16px; overflow: hidden;">
+            <div id="team-chat-messages" style="height: 250px; background: rgba(0,0,0,0.3); padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; scrollbar-width: thin;">
+              <div style="color: var(--text3); font-size: 12px; text-align: center;">Conectare...</div>
+            </div>
+            <div style="padding: 10px; background: rgba(255,255,255,0.02); border-top: 1px solid rgba(255,255,255,0.05); display: flex; gap: 10px;">
+              <input type="text" id="team-chat-input" placeholder="Mesaj..." style="flex: 1; padding: 10px; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); color: white; border-radius: 8px; font-size: 13px; outline: none;">
+              <button id="team-send-btn" style="background: var(--cyan); color: #000; border: none; padding: 0 15px; border-radius: 8px; cursor: pointer;"><i class="fa-solid fa-paper-plane"></i></button>
+            </div>
+          </div>
+        </div>
+      {% endif %}
+      
+    </div>
+  </div>
+</div>
+
+<!-- Socket.io Client -->
+<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+<script>
+  {% if current_user.is_authenticated and team.members.filter_by(user_id=current_user.id).first() %}
+    const teamSocket = io();
+    const teamId = "{{ team.id }}";
+    const teamUsername = "{{ current_user.username }}";
+    
+    teamSocket.emit('joinTeam', teamId);
+
+    teamSocket.on('newTeamMessage', (data) => {
+      const chatMessages = document.getElementById('team-chat-messages');
+      if (chatMessages.children.length === 1 && chatMessages.children[0].innerText === "Conectare...") {
+        chatMessages.innerHTML = '';
+      }
+      
+      const isMe = data.username === teamUsername;
+      const messageDiv = document.createElement('div');
+      messageDiv.style.alignSelf = isMe ? 'flex-end' : 'flex-start';
+      messageDiv.style.maxWidth = '85%';
+      
+      messageDiv.innerHTML = `
+        <div style="font-size: 10px; color: var(--text3); margin-bottom: 2px; ${isMe ? 'text-align: right;' : ''}">${data.username}</div>
+        <div style="background: ${isMe ? 'rgba(0, 229, 255, 0.1)' : 'rgba(255,255,255,0.05)'}; 
+                    border: 1px solid ${isMe ? 'rgba(0, 229, 255, 0.2)' : 'rgba(255,255,255,0.05)'};
+                    padding: 8px 12px; border-radius: 12px; font-size: 13px; color: white;">
+          ${data.message}
+        </div>
+      `;
+      
+      chatMessages.appendChild(messageDiv);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    });
+
+    const teamSendBtn = document.getElementById('team-send-btn');
+    const teamChatInput = document.getElementById('team-chat-input');
+
+    if (teamSendBtn && teamChatInput) {
+      teamSendBtn.addEventListener('click', () => {
+        const message = teamChatInput.value.trim();
+        if (message) {
+          teamSocket.emit('sendTeamMessage', {
+            teamId: teamId,
+            username: teamUsername,
+            message: message
+          });
+          teamChatInput.value = '';
+        }
+      });
+
+      teamChatInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+          teamSendBtn.click();
+        }
+      });
+    }
+  {% endif %}
+</script>
+<style>
+  @media (max-width: 768px) {
+    .container > div:last-child {
+      grid-template-columns: 1fr !important;
+    }
+  }
+</style>
+{% endblock %}

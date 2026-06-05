@@ -1,0 +1,368 @@
+{% extends 'base.html' %}
+{% block title %}Turneu nou CS2{% endblock %}
+
+{% block extra_css %}
+<style>
+.premium-form-container {
+    max-width: 800px;
+    margin: 0 auto;
+    font-family: 'Outfit', sans-serif;
+}
+.premium-section {
+    background: rgba(20, 20, 31, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 16px;
+    padding: 30px;
+    margin-bottom: 30px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+    transition: transform 0.3s ease, border-color 0.3s ease;
+}
+.premium-section:hover { border-color: rgba(245, 166, 35, 0.3); }
+.section-header {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 25px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+.section-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: rgba(245, 166, 35, 0.1);
+    color: #f5a623;
+    display: grid;
+    place-items: center;
+    font-size: 1.2rem;
+}
+.section-title { font-size: 1.2rem; font-weight: 800; color: white; margin: 0; letter-spacing: 0.5px; }
+.premium-input {
+    background: rgba(0, 0, 0, 0.3) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    border-radius: 8px !important;
+    color: white !important;
+    padding: 12px 16px !important;
+    font-size: 0.95rem;
+    transition: all 0.3s ease !important;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+}
+.premium-input:focus {
+    border-color: #f5a623 !important;
+    box-shadow: 0 0 0 3px rgba(245, 166, 35, 0.1), inset 0 2px 4px rgba(0,0,0,0.1) !important;
+    outline: none !important;
+}
+.premium-label {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.7);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+    display: block;
+}
+.premium-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (max-width: 768px) { .premium-grid { grid-template-columns: 1fr; } }
+.map-pool-container { display: flex; gap: 12px; flex-wrap: wrap; }
+.map-pill { cursor: pointer; position: relative; }
+.map-pill input { position: absolute; opacity: 0; cursor: pointer; height: 0; width: 0; }
+.map-pill .pill-text {
+    display: inline-block;
+    padding: 8px 16px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 20px;
+    color: #888;
+    font-weight: 600;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+}
+.map-pill input:checked ~ .pill-text {
+    background: rgba(245, 166, 35, 0.15);
+    border-color: #f5a623;
+    color: #f5a623;
+    box-shadow: 0 0 10px rgba(245, 166, 35, 0.2);
+}
+.map-pill:hover input:not(:checked) ~ .pill-text { background: rgba(255,255,255,0.1); color: white; }
+.submit-btn {
+    background: linear-gradient(135deg, #f5a623, #ff8c00);
+    border: none;
+    padding: 16px 32px;
+    border-radius: 12px;
+    color: #1a1a1a;
+    font-weight: 800;
+    font-size: 1.1rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    box-shadow: 0 4px 15px rgba(245, 166, 35, 0.4);
+    transition: all 0.3s ease;
+    width: 100%;
+}
+.submit-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(245, 166, 35, 0.6); }
+input[type="file"].premium-input { padding: 9px 16px !important; }
+input[type="file"]::file-selector-button {
+    background: rgba(255,255,255,0.1);
+    border: none;
+    color: white;
+    padding: 6px 12px;
+    border-radius: 6px;
+    margin-right: 15px;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+input[type="file"]::file-selector-button:hover { background: rgba(255,255,255,0.2); }
+
+/* Format vizual bracket */
+.format-cards { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+@media (max-width: 768px) { .format-cards { grid-template-columns: 1fr; } }
+.format-card { cursor: pointer; position: relative; }
+.format-card input { position: absolute; opacity: 0; height: 0; width: 0; }
+.format-card .fc-body {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    padding: 16px;
+    transition: all 0.2s;
+    height: 100%;
+}
+.format-card input:checked ~ .fc-body {
+    border-color: #f5a623;
+    background: rgba(245, 166, 35, 0.08);
+    box-shadow: 0 0 12px rgba(245, 166, 35, 0.15);
+}
+.format-card .fc-title { color: white; font-weight: 800; font-size: 0.95rem; margin-bottom: 4px; }
+.format-card .fc-desc { color: #888; font-size: 0.8rem; line-height: 1.4; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container premium-form-container" style="padding-top:40px;padding-bottom:80px;">
+  <div style="margin-bottom:40px; display: flex; align-items: center; justify-content: space-between;">
+    <div>
+      <h1 class="page-title" style="font-size: 2.5rem; margin-bottom: 5px;">Configurează <span style="color: #f5a623;">Turneul CS2</span></h1>
+      <p class="page-subtitle" style="color: #888; font-size: 1.1rem;">Counter-Strike 2 — bracket eliminatoriu cu veto de hărți</p>
+    </div>
+    <a href="{{ url_for('tournaments.create') }}" class="btn btn-ghost" style="border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;"><i class="fa-solid fa-arrow-left"></i> Schimbă Jocul</a>
+  </div>
+
+  <form method="POST" action="{{ url_for('tournaments.create_game', game=game) }}" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+    <!-- 1. Informații Generale -->
+    <div class="premium-section">
+      <div class="section-header">
+        <div class="section-icon"><i class="fa-solid fa-circle-info"></i></div>
+        <h2 class="section-title">Informații Generale</h2>
+      </div>
+
+      <div class="form-group mb-4">
+        <label class="premium-label" for="name">Numele turneului *</label>
+        <input id="name" name="name" type="text" class="premium-input form-control" placeholder="ex: Moldova CS2 League #1" required/>
+      </div>
+
+      <div class="premium-grid mb-4">
+        <div class="form-group" style="display: flex; gap: 10px;">
+          <div style="flex: 1;">
+            <label class="premium-label" for="prize_pool">Fond de premii</label>
+            <input id="prize_pool" name="prize_pool" type="text" class="premium-input form-control" placeholder="ex: 5000"/>
+          </div>
+          <div style="width: 100px;">
+            <label class="premium-label" for="currency">Valută</label>
+            <select id="currency" name="currency" class="premium-input form-control" style="cursor: pointer; appearance: none; padding: 12px 10px !important;">
+              <option value="MDL" style="background: #111;">MDL</option>
+              <option value="EUR" style="background: #111;">EUR</option>
+              <option value="USD" style="background: #111;">USD</option>
+              <option value="RON" style="background: #111;">RON</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="premium-label" for="start_date">Data de start</label>
+          <input id="start_date" name="start_date" type="date" class="premium-input form-control"/>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="premium-label" for="description">Descriere Turneu</label>
+        <textarea id="description" name="description" class="premium-input form-control" rows="3" placeholder="Scurtă descriere a turneului..."></textarea>
+      </div>
+    </div>
+
+    <!-- 2. Format & Bracket -->
+    <div class="premium-section">
+      <div class="section-header">
+        <div class="section-icon"><i class="fa-solid fa-sitemap"></i></div>
+        <h2 class="section-title">Format & Bracket (CS2)</h2>
+      </div>
+
+      <!-- Box informativ reguli CS2 -->
+      <div style="background: rgba(245, 166, 35, 0.06); border: 1px solid rgba(245, 166, 35, 0.2); border-radius: 12px; padding: 18px 20px; margin-bottom: 25px;">
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+          <i class="fa-solid fa-circle-info" style="color: #f5a623;"></i>
+          <span style="color: white; font-weight: 800; font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.5px;">Reguli standard CS2</span>
+        </div>
+        <ul style="margin: 0; padding-left: 20px; color: rgba(255,255,255,0.75); font-size: 0.9rem; line-height: 1.8;">
+          <li><strong style="color:#fff;">Roster:</strong> 5 titulari + 1 rezervă (+ coach opțional)</li>
+          <li><strong style="color:#fff;">Format meci:</strong> 5v5, MR12 (primul la 13 runde câștigă harta)</li>
+          <li><strong style="color:#fff;">Perspectivă:</strong> FPP (first-person)</li>
+          <li><strong style="color:#fff;">Veto Bo3:</strong> Ban-Ban-Pick-Pick-Ban-Ban → harta rămasă e decider</li>
+          <li><strong style="color:#fff;">Veto Bo1:</strong> echipele elimină alternativ până rămâne 1 hartă</li>
+          <li><strong style="color:#fff;">Avansare:</strong> sferturi → semifinale → finală (generate automat)</li>
+        </ul>
+      </div>
+
+      <!-- Selector format bracket -->
+      <div class="form-group mb-4">
+        <label class="premium-label">Tip Bracket *</label>
+        <div class="format-cards">
+          <label class="format-card">
+            <input type="radio" name="format" value="single_elimination" checked>
+            <div class="fc-body">
+              <div class="fc-title">Single Elimination</div>
+              <div class="fc-desc">O înfrângere = eliminare. Direct spre finală.</div>
+            </div>
+          </label>
+          <label class="format-card">
+            <input type="radio" name="format" value="groups_knockout">
+            <div class="fc-body">
+              <div class="fc-title">Grupe + Knockout</div>
+              <div class="fc-desc">Faza grupelor, apoi tablou eliminatoriu.</div>
+            </div>
+          </label>
+          <label class="format-card">
+            <input type="radio" name="format" value="double_elimination" disabled>
+            <div class="fc-body">
+              <div class="fc-title">Double Elimination</div>
+              <div class="fc-desc">A doua șansă în lower bracket.</div>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <div class="premium-grid mb-4">
+        <div class="form-group">
+          <label class="premium-label" for="type">Tip Turneu *</label>
+          <select id="type" name="type" class="premium-input form-control" required>
+            <option value="team" selected>Echipe (5v5)</option>
+            <option value="solo">Individual (1v1 / Wingman)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="premium-label" for="max_teams">Nr. Maxim Echipe *</label>
+          <select id="max_teams" name="max_teams" class="premium-input form-control">
+            <option value="4">4 echipe</option>
+            <option value="8" selected>8 echipe</option>
+            <option value="16">16 echipe</option>
+            <option value="32">32 echipe</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="premium-grid mb-4">
+        <div class="form-group">
+          <label class="premium-label" for="best_of">Format Meciuri (Bo) *</label>
+          <select id="best_of" name="best_of" class="premium-input form-control" required>
+            <option value="1">Bo1 (1 hartă)</option>
+            <option value="3" selected>Bo3 (best of 3)</option>
+            <option value="5">Bo5 (finală — best of 5)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="premium-label" for="region">Regiune *</label>
+          <select id="region" name="region" class="premium-input form-control" required>
+            <option value="Moldova" selected>Moldova</option>
+            <option value="Europa">Europa</option>
+            <option value="CIS">CIS</option>
+            <option value="Global">Global</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Perspectiva fixă FPP pentru CS2 -->
+      <input type="hidden" name="perspective" value="FPP"/>
+
+      <div class="form-group mb-4">
+        <label class="premium-label">Map Pool (Active Duty 2026)</label>
+        <div class="map-pool-container">
+            <label class="map-pill"><input type="checkbox" name="map_pool" value="Mirage" checked><span class="pill-text">Mirage</span></label>
+            <label class="map-pill"><input type="checkbox" name="map_pool" value="Inferno" checked><span class="pill-text">Inferno</span></label>
+            <label class="map-pill"><input type="checkbox" name="map_pool" value="Nuke" checked><span class="pill-text">Nuke</span></label>
+            <label class="map-pill"><input type="checkbox" name="map_pool" value="Dust II" checked><span class="pill-text">Dust II</span></label>
+            <label class="map-pill"><input type="checkbox" name="map_pool" value="Ancient" checked><span class="pill-text">Ancient</span></label>
+            <label class="map-pill"><input type="checkbox" name="map_pool" value="Overpass" checked><span class="pill-text">Overpass</span></label>
+            <label class="map-pill"><input type="checkbox" name="map_pool" value="Anubis" checked><span class="pill-text">Anubis</span></label>
+        </div>
+        <small class="text-muted d-block mt-2" style="color:#888;">Pool-ul oficial Active Duty (Premier Season 4, 2026). Echipele fac veto din aceste hărți.</small>
+      </div>
+
+      <div class="form-group">
+        <label class="premium-label" for="rules">Regulament Detaliat (opțional)</label>
+        <textarea id="rules" name="rules" class="premium-input form-control" rows="5" placeholder="Adaugă reguli suplimentare: setări server, overtime, cheaturi interzise, program detaliat..."></textarea>
+        <small class="text-muted d-block mt-2" style="color:#888;">Regulile standard de mai sus se aplică automat. Aici poți adăuga detalii specifice.</small>
+      </div>
+    </div>
+
+    <!-- 3. Design & Grafică -->
+    <div class="premium-section">
+      <div class="section-header">
+        <div class="section-icon"><i class="fa-solid fa-palette"></i></div>
+        <h2 class="section-title">Design & Grafică</h2>
+      </div>
+      <div class="premium-grid mb-4">
+        <div class="form-group">
+          <label class="premium-label" for="logo">Logo Turneu</label>
+          <input id="logo" name="logo" type="file" class="premium-input form-control" accept="image/*"/>
+          <small class="text-muted d-block mt-1" style="color:#888;">Pătrat (1:1), ex. 200x200px</small>
+        </div>
+        <div class="form-group">
+          <label class="premium-label" for="background">Imagine Fundal (Banner)</label>
+          <input id="background" name="background" type="file" class="premium-input form-control" accept="image/*"/>
+          <small class="text-muted d-block mt-1" style="color:#888;">Panoramic, recomandat 1200x400px</small>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="premium-label" for="badge_name">Nume Insignă Câștigător</label>
+        <input id="badge_name" name="badge_name" type="text" class="premium-input form-control" placeholder="ex: Campion CS2 League"/>
+        <small class="text-muted d-block mt-1" style="color:#888;">Se va acorda pe profilul jucătorilor echipei câștigătoare.</small>
+      </div>
+    </div>
+
+    <!-- 4. Sponsori -->
+    <div class="premium-section">
+      <div class="section-header">
+        <div class="section-icon"><i class="fa-solid fa-handshake"></i></div>
+        <h2 class="section-title">Sponsori & Parteneri</h2>
+      </div>
+      <h4 style="color: white; font-size: 1rem; margin-bottom: 15px; border-left: 3px solid #f5a623; padding-left: 10px;">Apar în Header (Lângă Titlu)</h4>
+      <div class="premium-grid mb-4">
+        <div class="form-group">
+          <input name="header_sponsor1_title" type="text" class="premium-input form-control mb-2" placeholder="Text (ex: Prezentat de)"/>
+          <input name="header_sponsor1" type="file" class="premium-input form-control mb-2" accept="image/*"/>
+          <input name="header_sponsor1_link" type="url" class="premium-input form-control" placeholder="Link website sponsor"/>
+        </div>
+        <div class="form-group">
+          <input name="header_sponsor2_title" type="text" class="premium-input form-control mb-2" placeholder="Text (ex: Partener)"/>
+          <input name="header_sponsor2" type="file" class="premium-input form-control mb-2" accept="image/*"/>
+          <input name="header_sponsor2_link" type="url" class="premium-input form-control" placeholder="Link website sponsor"/>
+        </div>
+      </div>
+      <h4 style="color: white; font-size: 1rem; margin: 25px 0 15px; border-left: 3px solid #f5a623; padding-left: 10px;">Apar în Pagina Turneului</h4>
+      <div class="premium-grid">
+        <div class="form-group">
+          <input name="sponsor1_title" type="text" class="premium-input form-control mb-2" placeholder="Text (ex: Prezentat de)"/>
+          <input name="sponsor1" type="file" class="premium-input form-control mb-2" accept="image/*"/>
+          <input name="sponsor1_link" type="url" class="premium-input form-control" placeholder="Link website sponsor"/>
+        </div>
+        <div class="form-group">
+          <input name="sponsor2_title" type="text" class="premium-input form-control mb-2" placeholder="Text (ex: Partener)"/>
+          <input name="sponsor2" type="file" class="premium-input form-control mb-2" accept="image/*"/>
+          <input name="sponsor2_link" type="url" class="premium-input form-control" placeholder="Link website sponsor"/>
+        </div>
+      </div>
+    </div>
+
+    <button type="submit" class="submit-btn"><i class="fa-solid fa-trophy"></i> Creează Turneul CS2</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,204 @@
+{% extends 'base.html' %}
+{% block title %}Clasament - {{ tournament.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.bracket-page { padding: 32px 0 80px; }
+.bracket-header {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 16px; margin-bottom: 36px;
+}
+.bracket-header h1 { font-size: clamp(20px,3vw,32px); font-weight: 800; }
+.back-link {
+  display: inline-flex; align-items: center; gap: 8px;
+  color: var(--text3); font-size: 14px; text-decoration: none;
+  transition: color .2s;
+}
+.back-link:hover { color: var(--cyan); }
+
+.lb-container {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+    margin-bottom: 32px;
+}
+.lb-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+.lb-table th {
+    background: var(--bg3);
+    color: var(--text3);
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 12px 16px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+}
+.lb-table td {
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+}
+.lb-table tr:last-child td {
+    border-bottom: none;
+}
+.lb-table tbody tr:hover {
+    background: rgba(255,255,255,0.02);
+}
+.rank-badge {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800;
+    font-size: 14px;
+    background: var(--bg3);
+    color: var(--text2);
+}
+.rank-1 { background: linear-gradient(135deg, #FFD700, #FDB931); color: #000; box-shadow: 0 0 15px rgba(255,215,0,0.4); }
+.rank-2 { background: linear-gradient(135deg, #E0E0E0, #BDBDBD); color: #000; }
+.rank-3 { background: linear-gradient(135deg, #CD7F32, #A0522D); color: #fff; }
+
+.team-info { display: flex; align-items: center; gap: 12px; }
+.team-tag {
+    width: 32px; height: 32px; border-radius: 6px;
+    background: linear-gradient(135deg, var(--cyan), var(--purple));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 800; color: #fff; flex-shrink: 0;
+}
+.team-name { font-weight: 700; font-size: 15px; color: var(--text1); }
+
+.stat-val { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 16px; }
+.stat-total { color: var(--green); font-size: 18px; }
+
+.matches-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 16px;
+}
+.match-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    transition: transform 0.2s, border-color 0.2s;
+}
+.match-card:hover {
+    border-color: var(--cyan);
+    transform: translateY(-2px);
+}
+.match-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.match-title { font-weight: 700; font-size: 16px; }
+.match-status { font-size: 12px; font-weight: 600; padding: 4px 8px; border-radius: 4px; }
+.status-finished { background: rgba(16,185,129,0.15); color: var(--green); }
+.status-pending { background: rgba(255,255,255,0.05); color: var(--text3); }
+
+.match-actions { margin-top: 16px; display: flex; gap: 8px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container bracket-page">
+
+  <!-- HEADER -->
+  <div class="bracket-header">
+    <div>
+      <a href="{{ url_for('tournaments.detail', tid=tournament.id) }}" class="back-link">← Înapoi la turneu</a>
+      <h1>🏆 {{ tournament.name }} — Clasament General</h1>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      {% if tournament.status == 'ongoing' %}
+        <span class="badge badge-cyan">⚡ În desfășurare</span>
+      {% elif tournament.status == 'finished' %}
+        <span class="badge badge-purple">🏁 Finalizat</span>
+      {% endif %}
+      <span class="badge badge-orange">{{ tournament.game.upper() }} (BR)</span>
+    </div>
+  </div>
+
+  {% if leaderboard %}
+  <!-- LEADERBOARD -->
+  <div class="lb-container">
+    <div style="overflow-x: auto;">
+      <table class="lb-table">
+        <thead>
+          <tr>
+            <th style="width: 60px; text-align: center;">Rank</th>
+            <th>Echipa</th>
+            <th style="text-align: center;">WWCD</th>
+            <th style="text-align: center;">Kills</th>
+            <th style="text-align: center;">Pct. Plasament</th>
+            <th style="text-align: center;">Total Puncte</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for lb in leaderboard %}
+          <tr>
+            <td style="text-align: center;">
+              <div class="rank-badge {% if loop.index == 1 %}rank-1{% elif loop.index == 2 %}rank-2{% elif loop.index == 3 %}rank-3{% endif %}">
+                {{ loop.index }}
+              </div>
+            </td>
+            <td>
+              <div class="team-info">
+                <div class="team-tag">{{ lb.team.tag[0] if lb.team and lb.team.tag else '?' }}</div>
+                <div class="team-name">{{ lb.team.name if lb.team else 'TBD' }}</div>
+              </div>
+            </td>
+            <td style="text-align: center;" class="stat-val">{{ lb.wwcd }}</td>
+            <td style="text-align: center;" class="stat-val">{{ lb.kills }}</td>
+            <td style="text-align: center;" class="stat-val">{{ lb.placement_pts }}</td>
+            <td style="text-align: center;" class="stat-val stat-total">{{ lb.total_pts }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% else %}
+  <div class="card" style="text-align:center;padding:60px 40px;margin-bottom:32px;">
+    <div style="font-size:48px;margin-bottom:16px">🎯</div>
+    <h2 style="font-size:20px;font-weight:700;margin-bottom:8px">Grupele nu au fost generate încă</h2>
+    <p style="color:var(--text3); margin-bottom: 20px;">Turneul trebuie să fie pornit de un admin pentru a genera meciurile.</p>
+    {% if current_user.is_authenticated and current_user.is_admin %}
+      <form action="{{ url_for('tournaments.start_tournament', tid=tournament.id) }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-primary">🚀 Pornește Turneul (Generează Grupe)</button>
+      </form>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <!-- MATCHES LIST -->
+  {% if br_matches %}
+  <h2 style="font-size: 24px; font-weight: 800; margin-bottom: 24px;">Lista Meciurilor</h2>
+  <div class="matches-grid">
+    {% for match in br_matches %}
+    <div class="match-card">
+      <div class="match-header">
+        <div class="match-title">Meciul {{ match.match_number }} - {% if match.group_name %}Grupa {{ match.group_name }}{% else %}{{ match.stage|replace('_', ' ')|title }}{% endif %}</div>
+        <div class="match-status {% if match.status == 'finished' %}status-finished{% else %}status-pending{% endif %}">
+          {{ 'Finalizat' if match.status == 'finished' else 'În așteptare' }}
+        </div>
+      </div>
+      <div style="color: var(--text3); font-size: 14px; margin-bottom: 8px;">
+        <i class="fa-solid fa-map"></i> Harta: {{ match.map_name }}
+      </div>
+      
+      {% if current_user.is_authenticated and current_user.is_admin %}
+      <div class="match-actions">
+        <a href="{{ url_for('tournaments.admin_brmatch', tid=tournament.id, mid=match.id) }}" class="btn btn-primary" style="padding: 6px 12px; font-size: 12px; width: 100%;">
+          ✏️ Editează Rezultate
+        </a>
+      </div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

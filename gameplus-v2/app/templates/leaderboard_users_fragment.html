@@ -1,0 +1,64 @@
+{% for udata in users %}
+{% set u = udata['user'] %}
+<a href="{{ url_for('main.profile', username=u.username) }}"
+   class="user-row user-preview" data-games="{{ u.played_games }}"
+   data-username="{{ u.username }}" data-level="{{ u.level }}" 
+   data-avatar="{{ url_for('static', filename='profile_pics/' + u.avatar_file) if u.avatar_file and u.avatar_file != 'default_user.png' else '' }}"
+   style="display:flex;align-items:center;gap:14px;padding:12px 16px;
+          background:{% if loop.index0 + 1 + start_idx == 1 %}linear-gradient(90deg, rgba(255,215,0,0.15), var(--bg3)){% elif loop.index0 + 1 + start_idx == 2 %}linear-gradient(90deg, rgba(192,192,192,0.15), var(--bg3)){% elif loop.index0 + 1 + start_idx == 3 %}linear-gradient(90deg, rgba(205,127,50,0.15), var(--bg3)){% else %}var(--bg3){% endif %};
+          border:{% if loop.index0 + 1 + start_idx == 1 %}1px solid rgba(255,215,0,0.3){% elif loop.index0 + 1 + start_idx == 2 %}1px solid rgba(192,192,192,0.3){% elif loop.index0 + 1 + start_idx == 3 %}1px solid rgba(205,127,50,0.3){% else %}none{% endif %};
+          border-radius:var(--r-md);transition:var(--t); text-decoration:none;"
+   onmouseover="this.style.filter='brightness(1.2)'"
+   onmouseout="this.style.filter='brightness(1)'">
+  
+  <div style="font-weight:bold; color:var(--text2); width:35px; display:flex; align-items:center; gap:4px;">
+    {{ loop.index0 + 1 + start_idx }}
+    <span style="color: #FFAA00; font-weight: 900;" title="Staționar">→</span>
+    
+    {% if udata['wins'] > 5 %}
+      <span style="color: #FF5500; font-weight: 900;" title="On Fire!"><i class="fa-solid fa-fire"></i></span>
+    {% endif %}
+  </div>
+  
+  {% if u.avatar_file and u.avatar_file != 'default_user.png' %}
+  <img src="{{ url_for('static', filename='profile_pics/' + u.avatar_file) }}" style="width:32px;height:32px;object-fit:cover;flex-shrink:0;border-radius:6px;">
+  {% else %}
+  <div style="width:32px;height:32px;background:var(--bg-dark);display:grid;place-items:center;font-weight:900;font-size:14px;flex-shrink:0;border-radius:6px;color:#aaa;">
+    {{ u.username[0]|upper }}
+  </div>
+  {% endif %}
+  
+  <div style="flex:1">
+    <div style="font-weight:700;font-size:15px; color:white; display: flex; align-items: center; gap: 6px; margin-bottom:6px;">
+      {{ u.username }}
+      <!-- Tier Badge -->
+      {% if loop.index0 + 1 + start_idx == 1 %}
+        <span class="badge" style="background: linear-gradient(135deg, #FFD700, #FFAA00); color: #000; font-size: 9px; font-weight: 800; padding: 2px 6px;">GRANDMASTER</span>
+      {% elif loop.index0 + 1 + start_idx <= 3 %}
+        <span class="badge" style="background: linear-gradient(135deg, #E5E4E2, #BCC6CC); color: #000; font-size: 9px; font-weight: 800; padding: 2px 6px;">MASTER</span>
+      {% elif udata['wins'] > 5 %}
+        <span class="badge" style="background: linear-gradient(135deg, #B9F2FF, #00C5FF); color: #000; font-size: 9px; font-weight: 800; padding: 2px 6px;">DIAMOND</span>
+      {% else %}
+        <span class="badge" style="background: #14141f; border: 1px solid #1f1f2e; color: #aaa; font-size: 9px; font-weight: 800; padding: 2px 6px;">PLAYER</span>
+      {% endif %}
+    </div>
+    <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:4px;">
+      {% if u.console %}<span style="background:rgba(0,100,200,0.2); padding:2px 6px; border-radius:3px; font-size:9px; color:#00d4ff; font-weight:700;">{{ u.console }}</span>{% endif %}
+      {% if u.favorite_game %}<span style="background:rgba(255,100,0,0.2); padding:2px 6px; border-radius:3px; font-size:9px; color:#ff6600; font-weight:700;">{{ u.favorite_game.upper() }}</span>{% endif %}
+    </div>
+    <div style="font-size:11px;color:var(--text3); font-family:'JetBrains Mono',monospace;">
+      Trending: 
+      {% if udata['wins'] > udata['losses'] %}
+        <span style="color:#00ff66;">📈 Rising</span>
+      {% else %}
+        <span style="color:#ff6600;">📉 Stable</span>
+      {% endif %}
+    </div>
+  </div>
+  
+  <div style="text-align:right;">
+    <div style="font-family:'JetBrains Mono',monospace; color:var(--cyan); font-weight:bold;"><i class="fa-solid fa-trophy"></i> {{ udata['trophies'] }} | W {{ udata['wins'] }} | L {{ udata['losses'] }}</div>
+    {% if u.is_admin %}<span class="badge badge-orange" style="font-size:10px;">Admin</span>{% endif %}
+  </div>
+</a>
+{% endfor %}

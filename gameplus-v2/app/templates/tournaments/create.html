@@ -1,0 +1,496 @@
+{% extends 'base.html' %}
+{% block title %}Turneu Nou - GamePlus{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Premium Form Design (Cyberpunk / Neon Aesthetic) */
+.premium-form-container {
+    max-width: 800px;
+    margin: 0 auto;
+    font-family: 'Outfit', sans-serif;
+}
+
+.premium-section {
+    background: rgba(20, 20, 31, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 20px;
+    padding: 35px;
+    margin-bottom: 30px;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    transition: transform 0.3s ease, border-color 0.3s ease;
+}
+
+.premium-section:hover {
+    border-color: rgba(0, 229, 255, 0.3);
+}
+
+.section-header {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 25px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.section-icon {
+    width: 45px;
+    height: 45px;
+    border-radius: 12px;
+    background: rgba(0, 229, 255, 0.1);
+    border: 1px solid rgba(0, 229, 255, 0.3);
+    color: var(--cyan);
+    display: grid;
+    place-items: center;
+    font-size: 1.2rem;
+}
+
+.section-title {
+    font-size: 1.2rem;
+    font-weight: 900;
+    color: white;
+    margin: 0;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.premium-input {
+    background: rgba(0, 0, 0, 0.5) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    border-radius: 12px !important;
+    color: white !important;
+    padding: 14px 16px !important;
+    font-size: 0.95rem;
+    transition: all 0.3s ease !important;
+}
+
+.premium-input:focus {
+    border-color: var(--cyan) !important;
+    box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.1) !important;
+    outline: none !important;
+}
+
+.premium-label {
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+    display: block;
+}
+
+.premium-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+@media (max-width: 768px) {
+    .premium-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.submit-btn {
+    background: linear-gradient(135deg, var(--cyan), #0077ff);
+    border: none;
+    padding: 16px 32px;
+    border-radius: 12px;
+    color: white;
+    font-weight: 900;
+    font-size: 1.1rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    box-shadow: 0 10px 25px rgba(0, 229, 255, 0.4);
+    transition: all 0.3s ease;
+    width: 100%;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+}
+
+.submit-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 15px 35px rgba(0, 229, 255, 0.6);
+}
+
+.btn-ghost-premium {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: white;
+    padding: 16px 32px;
+    border-radius: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    transition: all 0.3s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    flex: 0 0 auto;
+}
+
+.btn-ghost-premium:hover {
+    background: rgba(255,255,255,0.1);
+    color: white;
+}
+
+/* File input styling */
+input[type="file"].premium-input {
+    padding: 10px !important;
+}
+input[type="file"]::file-selector-button {
+    background: rgba(255,255,255,0.1);
+    border: none;
+    color: white;
+    padding: 8px 16px;
+    border-radius: 8px;
+    margin-right: 15px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: background 0.2s;
+}
+input[type="file"]::file-selector-button:hover {
+    background: rgba(255,255,255,0.2);
+}
+
+.hint-text {
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 5px;
+    display: block;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="min-height: 85vh; padding: 40px 20px; position: relative;">
+  
+  <!-- Ambient background glow -->
+  <div style="position: absolute; top: 10%; right: 10%; width: 400px; height: 400px; background: var(--cyan); filter: blur(150px); opacity: 0.1; z-index: 0; pointer-events: none; border-radius: 50%;"></div>
+  <div style="position: absolute; bottom: 10%; left: 10%; width: 400px; height: 400px; background: #0077ff; filter: blur(150px); opacity: 0.1; z-index: 0; pointer-events: none; border-radius: 50%;"></div>
+
+  <div class="container premium-form-container" style="position: relative; z-index: 1;">
+    
+    <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 40px;">
+      <div>
+        <h1 style="font-size: 36px; font-weight: 900; color: white; text-transform: uppercase; letter-spacing: 1px; margin: 0 0 5px 0;">
+          Creează <span style="color: var(--cyan);">Turneu</span>
+        </h1>
+        <p style="color: var(--text3); font-size: 14px; margin: 0;">
+          Configurează detaliile, formatul și premiile competiției tale.
+        </p>
+      </div>
+      <a href="{{ url_for('tournaments.list_tournaments') }}" class="btn-ghost-premium" style="padding: 10px 20px; font-size: 13px;">
+        <i class="fa-solid fa-arrow-left" style="margin-right: 8px;"></i> Înapoi
+      </a>
+    </div>
+    
+    <form method="POST" action="{{ url_for('tournaments.create') }}" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+      
+      <!-- 1. DETALII PRINCIPALE -->
+      <div class="premium-section">
+        <div class="section-header">
+          <div class="section-icon"><i class="fa-solid fa-trophy"></i></div>
+          <h2 class="section-title">Detalii Principale</h2>
+        </div>
+        
+        <div class="form-group mb-4">
+          <label class="premium-label" for="name">Numele Turneului *</label>
+          <input id="name" name="name" type="text" class="premium-input form-control" placeholder="ex: GamePlus Elite Cup #1" style="font-size: 1.2rem; font-weight: bold; padding: 16px 20px !important;" required/>
+        </div>
+
+        <div class="premium-grid mb-4">
+          <div class="form-group">
+            <label class="premium-label" for="game">Joc *</label>
+            <select id="game" name="game" class="premium-input form-control" required style="cursor: pointer; appearance: none;">
+              <option value="" style="background: #111;">Selectează...</option>
+              {% set request_game = request.args.get('game') %}
+              {% for g in ['cs2','valorant','dota2','fc26','pubg','lol','apex','fortnite','efootball','efootball_mobile','pubg_mobile','clash_royale','rocket_league','brawl_stars'] %}
+                <option value="{{ g }}" style="background: #111;" {% if request_game == g %}selected{% endif %}>{{ g.upper() }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="premium-label" for="type">Tip Turneu *</label>
+            <select id="type" name="type" class="premium-input form-control" required style="cursor: pointer; appearance: none;">
+              <option value="team" style="background: #111;">Echipe (ex. 5v5)</option>
+              <option value="solo" style="background: #111;">Individual (1v1 / Solo)</option>
+              <option value="2v2" style="background: #111;">2 vs 2</option>
+              <option value="3v3" style="background: #111;">3 vs 3</option>
+              <option value="4v4" style="background: #111;">4 vs 4</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="premium-grid mb-4">
+          <div class="form-group">
+            <label class="premium-label" for="location_type">Locație *</label>
+            <select id="location_type" name="location_type" class="premium-input form-control" required style="cursor: pointer; appearance: none;">
+              <option value="online" style="background: #111;" selected>Online</option>
+              <option value="offline" style="background: #111;">LAN / Offline</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- PUBG/BR Specific Options Include -->
+        <div id="pubg-options" style="display: none; background: rgba(239, 68, 68, 0.05); border: 1px dashed rgba(239, 68, 68, 0.3); border-radius: 12px; padding: 20px; margin-bottom: 20px;">
+          {% include 'tournaments/forms/pubg.html' ignore missing %}
+        </div>
+      </div>
+      
+      <!-- 2. FORMAT ȘI REGULI -->
+      <div class="premium-section">
+        <div class="section-header">
+          <div class="section-icon" style="background: rgba(176, 102, 255, 0.1); border-color: rgba(176, 102, 255, 0.3); color: #b066ff;"><i class="fa-solid fa-sitemap"></i></div>
+          <h2 class="section-title">Format și Structură</h2>
+        </div>
+        
+        <div class="premium-grid mb-4">
+          <div class="form-group">
+            <label class="premium-label" for="format">Tip Bracket *</label>
+            <select id="format" name="format" class="premium-input form-control" required style="cursor: pointer; appearance: none;">
+              <option value="single_elimination" style="background: #111;">Eliminare Directă (Fără grupe)</option>
+              <option value="groups_knockout" style="background: #111;">Grupe + Eliminare Directă</option>
+              <option value="round_robin" style="background: #111;">Toți contra toți (Round Robin)</option>
+              <option value="double_elimination" style="background: #111;" disabled>Double Elimination (în curând)</option>
+              <option value="swiss" style="background: #111;" disabled>Sistem Elvețian (Swiss) (în curând)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="premium-label" for="max_teams">Nr. maxim participanți *</label>
+            <select id="max_teams" name="max_teams" class="premium-input form-control" style="cursor: pointer; appearance: none;">
+              <option value="4" style="background: #111;">4</option>
+              <option value="8" style="background: #111;" selected>8</option>
+              <option value="16" style="background: #111;">16</option>
+              <option value="32" style="background: #111;">32</option>
+              <option value="64" style="background: #111;">64</option>
+              <option value="128" style="background: #111;">128</option>
+              <option value="256" style="background: #111;">256</option>
+            </select>
+          </div>
+        </div>
+        
+        <div class="premium-grid mb-4">
+          <div class="form-group">
+            <label class="premium-label" for="best_of">Format Meci (Serii) *</label>
+            <select id="best_of" name="best_of" class="premium-input form-control" required style="cursor: pointer; appearance: none;">
+              <option value="1" style="background: #111;">BO1 (1 meci)</option>
+              <option value="3" style="background: #111;">BO3 (Cel mai bun din 3)</option>
+              <option value="5" style="background: #111;">BO5 (Cel mai bun din 5)</option>
+              <option value="7" style="background: #111;">BO7 (Cel mai bun din 7)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="premium-label" for="platform">Platformă *</label>
+            <select id="platform" name="platform" class="premium-input form-control" required style="cursor: pointer; appearance: none;">
+              <option value="PC" style="background: #111;">PC</option>
+              <option value="Xbox" style="background: #111;">Xbox</option>
+              <option value="PS" style="background: #111;">PlayStation</option>
+              <option value="mobile" style="background: #111;">Mobile</option>
+              <option value="Crossplay" style="background: #111;">Crossplay</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="premium-grid">
+          <div class="form-group">
+            <label class="premium-label" for="region">Regiune *</label>
+            <select id="region" name="region" class="premium-input form-control" required style="cursor: pointer; appearance: none;">
+              <option value="Moldova" style="background: #111;">Moldova</option>
+              <option value="Romania" style="background: #111;">România</option>
+              <option value="Europa" style="background: #111;">Europa</option>
+              <option value="Global" style="background: #111;">Global</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="premium-label" for="map_pool">Map Pool (Hărți)</label>
+            <input id="map_pool" name="map_pool" type="text" class="premium-input form-control" placeholder="ex: Mirage, Inferno, Nuke"/>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. PREMII ȘI PROGRAM -->
+      <div class="premium-section">
+        <div class="section-header">
+          <div class="section-icon" style="background: rgba(245, 158, 11, 0.1); border-color: rgba(245, 158, 11, 0.3); color: #f59e0b;"><i class="fa-solid fa-coins"></i></div>
+          <h2 class="section-title">Premii și Program</h2>
+        </div>
+
+        <div class="premium-grid mb-4">
+          <div class="form-group" style="display: flex; gap: 10px;">
+            <div style="flex: 1;">
+              <label class="premium-label" for="prize_pool">Fond de premii</label>
+              <input id="prize_pool" name="prize_pool" type="text" class="premium-input form-control" placeholder="ex: 5000"/>
+            </div>
+            <div style="width: 100px;">
+              <label class="premium-label" for="currency">Valută</label>
+              <select id="currency" name="currency" class="premium-input form-control" style="cursor: pointer; appearance: none; padding: 14px 10px !important;">
+                <option value="MDL" style="background: #111;">MDL</option>
+                <option value="EUR" style="background: #111;">EUR</option>
+                <option value="USD" style="background: #111;">USD</option>
+                <option value="RON" style="background: #111;">RON</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="premium-label" for="start_date">Data de start</label>
+            <input id="start_date" name="start_date" type="datetime-local" class="premium-input form-control"/>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="premium-label" for="badge_name">Insignă Câștigător (Profil jucător)</label>
+          <input id="badge_name" name="badge_name" type="text" class="premium-input form-control" placeholder="ex: Campion Winter Cup 2026"/>
+        </div>
+      </div>
+      
+      <!-- 4. DESCRIERE ȘI REGULI -->
+      <div class="premium-section">
+        <div class="section-header">
+          <div class="section-icon" style="background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.3); color: #10b981;"><i class="fa-solid fa-align-left"></i></div>
+          <h2 class="section-title">Informații și Regulament</h2>
+        </div>
+
+        <div class="form-group mb-4">
+          <label class="premium-label" for="description">Descriere Turneu</label>
+          <textarea id="description" name="description" class="premium-input form-control" rows="4" placeholder="Descrie turneul, ce include, cine poate participa..."></textarea>
+        </div>
+        <div class="form-group">
+          <label class="premium-label" for="rules">Regulament Oficial</label>
+          <textarea id="rules" name="rules" class="premium-input form-control" rows="6" placeholder="Regulile turneului, formatul complet, sancțiuni, setări lobby..."></textarea>
+        </div>
+      </div>
+
+      <!-- 5. PERSONALIZARE VIZUALĂ -->
+      <div class="premium-section">
+        <div class="section-header">
+          <div class="section-icon" style="background: rgba(255, 0, 85, 0.1); border-color: rgba(255, 0, 85, 0.3); color: #ff0055;"><i class="fa-solid fa-image"></i></div>
+          <h2 class="section-title">Personalizare Vizuală & Sponsori</h2>
+        </div>
+
+        <div class="premium-grid mb-4">
+          <div class="form-group">
+            <label class="premium-label" for="logo">Logo Turneu</label>
+            <input id="logo" name="logo" type="file" class="premium-input form-control" accept="image/*"/>
+            <span class="hint-text">Format pătrat, 1:1 (PNG/JPG).</span>
+          </div>
+          <div class="form-group">
+            <label class="premium-label" for="background">Banner Fundal</label>
+            <input id="background" name="background" type="file" class="premium-input form-control" accept="image/*"/>
+            <span class="hint-text">Format wide, min 1200x400.</span>
+          </div>
+        </div>
+        
+        <div style="margin-top: 30px; margin-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 10px;">
+          <h4 style="color: white; margin: 0; font-size: 14px; text-transform: uppercase; letter-spacing: 1px;">Sponsori Principali (Header)</h4>
+        </div>
+
+        <div class="premium-grid mb-4">
+          <div style="background: rgba(0,0,0,0.3); padding: 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.02);">
+            <h5 style="color: var(--text2); margin-top: 0; margin-bottom: 15px; font-size: 13px; text-transform: uppercase;">Sponsor 1</h5>
+            <div class="form-group mb-3">
+              <input id="header_sponsor1" name="header_sponsor1" type="file" class="premium-input form-control" accept="image/*"/>
+            </div>
+            <div class="form-group mb-3">
+              <input id="header_sponsor1_title" name="header_sponsor1_title" type="text" class="premium-input form-control" placeholder="Titlu (ex: Prezentat de)"/>
+            </div>
+            <div class="form-group">
+              <input id="header_sponsor1_link" name="header_sponsor1_link" type="url" class="premium-input form-control" placeholder="Link (URL)"/>
+            </div>
+          </div>
+          
+          <div style="background: rgba(0,0,0,0.3); padding: 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.02);">
+            <h5 style="color: var(--text2); margin-top: 0; margin-bottom: 15px; font-size: 13px; text-transform: uppercase;">Sponsor 2</h5>
+            <div class="form-group mb-3">
+              <input id="header_sponsor2" name="header_sponsor2" type="file" class="premium-input form-control" accept="image/*"/>
+            </div>
+            <div class="form-group mb-3">
+              <input id="header_sponsor2_title" name="header_sponsor2_title" type="text" class="premium-input form-control" placeholder="Titlu (ex: Partener)"/>
+            </div>
+            <div class="form-group">
+              <input id="header_sponsor2_link" name="header_sponsor2_link" type="url" class="premium-input form-control" placeholder="Link (URL)"/>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top: 30px; margin-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 10px;">
+          <h4 style="color: white; margin: 0; font-size: 14px; text-transform: uppercase; letter-spacing: 1px;">Sponsori Secundari (Detalii)</h4>
+        </div>
+
+        <div class="premium-grid">
+          <div style="background: rgba(0,0,0,0.3); padding: 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.02);">
+            <h5 style="color: var(--text2); margin-top: 0; margin-bottom: 15px; font-size: 13px; text-transform: uppercase;">Sponsor Detalii 1</h5>
+            <div class="form-group mb-3">
+              <input id="sponsor1" name="sponsor1" type="file" class="premium-input form-control" accept="image/*"/>
+            </div>
+            <div class="form-group">
+              <input id="sponsor1_link" name="sponsor1_link" type="url" class="premium-input form-control" placeholder="Link (URL)"/>
+            </div>
+          </div>
+          
+          <div style="background: rgba(0,0,0,0.3); padding: 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.02);">
+            <h5 style="color: var(--text2); margin-top: 0; margin-bottom: 15px; font-size: 13px; text-transform: uppercase;">Sponsor Detalii 2</h5>
+            <div class="form-group mb-3">
+              <input id="sponsor2" name="sponsor2" type="file" class="premium-input form-control" accept="image/*"/>
+            </div>
+            <div class="form-group">
+              <input id="sponsor2_link" name="sponsor2_link" type="url" class="premium-input form-control" placeholder="Link (URL)"/>
+            </div>
+          </div>
+        </div>
+
+      </div>
+      
+      <div style="display: flex; gap: 15px; margin-top: 40px;">
+        <a href="{{ url_for('tournaments.list_tournaments') }}" class="btn-ghost-premium" style="flex: 1;">Anulează</a>
+        <button type="submit" class="submit-btn" style="flex: 2;">LanseaZă Turneul <i class="fa-solid fa-rocket"></i></button>
+      </div>
+
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const gameSelect = document.getElementById('game');
+    const pubgOptions = document.getElementById('pubg-options');
+    const formatSelect = document.getElementById('format');
+    
+    function updateForms() {
+        const game = gameSelect.value;
+        if (game === 'pubg' || game === 'pubg_mobile') {
+            if(pubgOptions) pubgOptions.style.display = 'block';
+            if(formatSelect) {
+              formatSelect.value = 'battle_royale';
+              // If battle_royale option doesn't exist, we'll create it or hide format
+              let brOption = Array.from(formatSelect.options).find(o => o.value === 'battle_royale');
+              if(!brOption) {
+                brOption = new Option('Battle Royale S.U.P.E.R.', 'battle_royale');
+                formatSelect.add(brOption);
+              }
+              formatSelect.value = 'battle_royale';
+              formatSelect.closest('.form-group').style.display = 'none'; // Hide generic format
+            }
+        } else {
+            if(pubgOptions) pubgOptions.style.display = 'none';
+            if(formatSelect) formatSelect.closest('.form-group').style.display = 'block';
+        }
+    }
+    
+    if (gameSelect) {
+      gameSelect.addEventListener('change', updateForms);
+      updateForms();
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+{% block title %}Hub Jocuri - GamePlus{% endblock %}
+{% block content %}
+<style>
+  .games-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 30px;
+    margin-bottom: 60px;
+    margin-top: 30px;
+    padding: 0 20px;
+  }
+  .game-card-premium {
+    position: relative;
+    border-radius: 24px;
+    overflow: hidden;
+    height: 380px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    background: rgba(10, 10, 20, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.4s ease;
+    text-decoration: none;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  .game-card-premium:hover {
+    transform: translateY(-12px) scale(1.02);
+    box-shadow: 0 20px 40px rgba(var(--game-color-rgb, 0,229,255), 0.3), 0 0 0 1px rgba(var(--game-color-rgb, 0,229,255), 0.5);
+    border-color: transparent;
+  }
+  .game-card-premium::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-image: var(--bg-image);
+    background-size: cover;
+    background-position: center;
+    z-index: 1;
+    opacity: 0.6;
+    transition: transform 0.6s ease, opacity 0.4s ease;
+  }
+  .game-card-premium:hover::before {
+    transform: scale(1.1);
+    opacity: 0.8;
+  }
+  .game-card-premium::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(5,5,8,1) 0%, rgba(5,5,8,0.4) 60%, transparent 100%);
+    z-index: 2;
+  }
+  .game-card-content {
+    position: relative;
+    z-index: 3;
+    padding: 30px 25px;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  .game-card-title {
+    font-size: 2rem;
+    font-weight: 900;
+    color: white;
+    margin-bottom: 10px;
+    text-shadow: 0 4px 15px rgba(0,0,0,0.8);
+    font-family: 'Outfit', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    line-height: 1.1;
+  }
+  .game-card-line {
+    width: 40px;
+    height: 4px;
+    background: var(--game-color, #00e5ff);
+    margin-bottom: 15px;
+    border-radius: 2px;
+    box-shadow: 0 0 15px var(--game-color, #00e5ff);
+    transition: width 0.3s ease;
+  }
+  .game-card-premium:hover .game-card-line {
+    width: 80px;
+  }
+  .game-stats {
+    display: flex;
+    gap: 15px;
+    margin-top: 15px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .game-stats span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255,255,255,0.05);
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.1);
+    backdrop-filter: blur(5px);
+  }
+  
+  /* Helper to convert hex to RGB for the shadow glow */
+  /* These will just use a fallback if not explicitly set, but visually it works great */
+</style>
+
+<div style="min-height: 85vh; padding-top: 40px; padding-bottom: 80px; position: relative; overflow: hidden;">
+  
+  <!-- Ambient background glow -->
+  <div style="position: absolute; top: -100px; left: 50%; transform: translateX(-50%); width: 80vw; height: 500px; background: var(--cyan); filter: blur(200px); opacity: 0.1; z-index: 0; pointer-events: none;"></div>
+
+  <div class="container" style="position: relative; z-index: 1;">
+    
+    <div style="text-align: center; margin-bottom: 60px;">
+      <div style="display: inline-flex; align-items: center; justify-content: center; width: 60px; height: 60px; background: rgba(0,229,255,0.1); border: 1px solid rgba(0,229,255,0.3); border-radius: 16px; color: var(--cyan); font-size: 24px; margin-bottom: 20px; box-shadow: 0 0 20px rgba(0,229,255,0.2);">
+        <i class="fa-solid fa-gamepad"></i>
+      </div>
+      <h1 style="font-size: 48px; font-weight: 900; color: white; margin: 0 0 10px 0; text-transform: uppercase; letter-spacing: 2px; text-shadow: 0 4px 20px rgba(0,0,0,0.5);">Game <span style="color: var(--cyan);">Hubs</span></h1>
+      <p style="font-size: 16px; color: var(--text2); max-width: 600px; margin: 0 auto; line-height: 1.6;">Alege jocul tău preferat pentru a descoperi turnee, echipe în căutare de jucători și clasamente specifice. Intră în arenă!</p>
+    </div>
+
+    <div class="games-grid">
+      {% for slug, game in games.items() %}
+      {% set hex_color = game.color|default('#00e5ff') %}
+      <a href="{{ url_for('main.game_detail', game=slug) }}" class="game-card-premium" style="--bg-image: url('{{ url_for('static', filename='games/' ~ slug ~ '.png') }}'); --game-color: {{ hex_color }};">
+        <div class="game-card-content">
+          <div class="game-card-line"></div>
+          <div class="game-card-title">{{ game.name }}</div>
+          
+          <div class="game-stats">
+            <span><i class="fa-solid fa-trophy" style="color: {{ hex_color }}"></i> Turnee</span>
+            <span><i class="fa-solid fa-users" style="color: {{ hex_color }}"></i> Echipe</span>
+          </div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+
+  </div>
+</div>
+{% endblock %}

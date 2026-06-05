@@ -1,0 +1,68 @@
+{% extends 'admin/layout.html' %}
+
+{% block title %}Editare Echipa - Admin{% endblock %}
+
+{% block admin_content %}
+<div class="admin-card">
+  <h2 class="admin-badge" style="background: rgba(0,229,255,0.1); color: var(--cyan); border-color: var(--cyan);">Editare echipă</h2>
+  <form action="{{ url_for('admin.admin_edit_team', tid=team.id) }}" method="post" enctype="multipart/form-data" style="margin-top:20px;">
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <tbody>
+          <tr>
+            <th>Nume</th>
+            <td><input class="admin-input" type="text" name="name" value="{{ team.name }}" required></td>
+          </tr>
+          <tr>
+            <th>Tag</th>
+            <td><input class="admin-input" type="text" name="tag" value="{{ team.tag }}" required></td>
+          </tr>
+          <tr>
+            <th>Joc</th>
+            <td>
+              <select class="admin-input" name="game" required>
+                {% for slug, info in games.items() %}
+                  <option value="{{ slug }}" {% if slug == team.game %}selected{% endif %}>{{ info.name }}</option>
+                {% endfor %}
+              </select>
+            </td>
+          </tr>
+          <tr>
+            <th>Descriere</th>
+            <td><textarea class="admin-input" name="description" rows="4">{{ team.description }}</textarea></td>
+          </tr>
+          <tr>
+             <th>Logo curent</th>
+             <td>
+               {% if team.logo_file and team.logo_file != 'default_team.png' %}
+                 <img src="{{ url_for('static', filename='team_pics/' ~ team.logo_file) }}" alt="logo"
+                      style="width:80px;height:80px;object-fit:cover;border-radius:8px;"
+                      onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+                 <div style="display:none;width:80px;height:80px;border-radius:8px;background:rgba(0,229,255,0.1);border:1px solid rgba(0,229,255,0.2);align-items:center;justify-content:center;">
+                   <i class="fa-solid fa-shield-halved" style="color:var(--cyan);font-size:24px;"></i>
+                 </div>
+               {% else %}
+                 <div style="width:80px;height:80px;border-radius:8px;background:rgba(0,229,255,0.1);border:1px solid rgba(0,229,255,0.2);display:flex;align-items:center;justify-content:center;">
+                   <i class="fa-solid fa-shield-halved" style="color:var(--cyan);font-size:24px;"></i>
+                 </div>
+               {% endif %}
+             </td>
+           </tr>
+          <tr>
+            <th>Schimbă Logo</th>
+            <td><input class="admin-input" type="file" name="logo" accept="image/*"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="margin-top:20px; text-align:right;">
+      <button type="submit" class="admin-nav-link" style="background: var(--cyan); color:#fff; padding:10px 20px; border-radius:8px;">
+        <i class="fa-solid fa-save"></i> Salvează
+      </button>
+      <a href="{{ url_for('admin.admin_teams') }}" class="admin-nav-link" style="margin-left:10px;">
+        <i class="fa-solid fa-xmark"></i> Anulează
+      </a>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,2 @@
+# Dependențe doar pentru dezvoltare / testare
+pytest>=8.0

@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block title %}Alege Jocul - Creare Turneu{% endblock %}
+
+{% block content %}
+<div style="min-height: 85vh; padding: 60px 20px; position: relative;">
+  
+  <!-- Ambient background glow -->
+  <div style="position: absolute; top: 20%; right: 10%; width: 400px; height: 400px; background: var(--cyan); filter: blur(150px); opacity: 0.1; z-index: 0; pointer-events: none; border-radius: 50%;"></div>
+  <div style="position: absolute; bottom: 10%; left: 10%; width: 300px; height: 300px; background: #0077ff; filter: blur(150px); opacity: 0.1; z-index: 0; pointer-events: none; border-radius: 50%;"></div>
+
+  <div class="container" style="max-width: 1200px; position: relative; z-index: 1;">
+    
+    <div style="text-align: center; margin-bottom: 50px;">
+      <h1 style="font-size: 48px; font-weight: 900; color: white; text-transform: uppercase; letter-spacing: 2px; margin: 0 0 10px 0; text-shadow: 0 4px 20px rgba(0,0,0,0.5);">Alege <span style="color: var(--cyan);">Jocul</span> 🎮</h1>
+      <p style="color: var(--text3); font-size: 16px; margin: 0;">Selectează jocul pentru care dorești să creezi un nou turneu. Formatul și opțiunile vor fi adaptate automat.</p>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 25px;">
+      {% set games = [
+        ('cs2', 'CS2', 'cs2.jpg'),
+        ('fc26', 'FC 26', 'fc24.jpg'),
+        ('efootball', 'eFootball', 'efootball.jpg'),
+        ('efootball_mobile', 'eFootball Mobile', 'efootball.jpg'),
+        ('valorant', 'Valorant', 'valorant.jpg'),
+        ('dota2', 'Dota 2', 'dota2.jpg'),
+        ('pubg', 'PUBG', 'pubg.jpg'),
+        ('pubg_mobile', 'PUBG Mobile', 'pubg.jpg'),
+        ('lol', 'League of Legends', 'lol.jpg'),
+        ('apex', 'Apex Legends', 'apex.jpg'),
+        ('fortnite', 'Fortnite', 'fortnite.jpg'),
+        ('clash_royale', 'Clash Royale', 'clash_royale.jpg'),
+        ('rocket_league', 'Rocket League', 'rocket_league.jpg'),
+        ('brawl_stars', 'Brawl Stars', 'brawl_stars.jpg')
+      ] %}
+      
+      {% for g_id, g_name, g_img in games %}
+      <a href="{{ url_for('tournaments.create_game', game=g_id) }}" style="text-decoration: none;">
+        <div style="background: rgba(10, 10, 20, 0.6); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 20px; overflow: hidden; height: 260px; position: relative; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: 0 10px 30px rgba(0,0,0,0.5); backdrop-filter: blur(10px);" onmouseover="this.style.transform='translateY(-8px) scale(1.02)'; this.style.boxShadow='0 20px 40px rgba(0,229,255,0.2), 0 0 0 1px rgba(0,229,255,0.3)';" onmouseout="this.style.transform='none'; this.style.boxShadow='0 10px 30px rgba(0,0,0,0.5)'; this.style.borderColor='rgba(255,255,255,0.05)';">
+          
+          <!-- Image -->
+          <img src="{{ url_for('static', filename='img/games/' ~ g_img) }}" onerror="this.style.display='none'" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.5; transition: opacity 0.3s;" onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='0.5'">
+          
+          <!-- Gradient Overlay -->
+          <div style="position: absolute; inset: 0; background: linear-gradient(to top, rgba(5,5,8,1) 0%, rgba(5,5,8,0.2) 60%, transparent 100%); z-index: 1;"></div>
+          
+          <!-- Content -->
+          <div style="position: absolute; bottom: 0; left: 0; right: 0; padding: 25px; z-index: 2; display: flex; flex-direction: column; align-items: center; text-align: center;">
+            <div style="width: 50px; height: 3px; background: var(--cyan); margin-bottom: 15px; border-radius: 2px; box-shadow: 0 0 10px var(--cyan); transition: width 0.3s;" onmouseover="this.style.width='80px'" onmouseout="this.style.width='50px'"></div>
+            <h3 style="color: white; font-weight: 900; font-size: 20px; text-transform: uppercase; letter-spacing: 1px; margin: 0; text-shadow: 0 2px 10px rgba(0,0,0,0.8);">{{ g_name }}</h3>
+          </div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

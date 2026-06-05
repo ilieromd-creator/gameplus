@@ -1,0 +1,741 @@
+{% extends 'base.html' %}
+{% block title %}Clasament Global - GamePlus{% endblock %}
+{% block content %}
+<style>
+/* Premium Leaderboard Design (Glassmorphism & Neon) */
+.lb-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    font-family: 'Outfit', sans-serif;
+}
+
+.lb-glass-panel {
+    background: rgba(10, 10, 20, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 20px;
+    padding: 30px;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    margin-bottom: 30px;
+}
+
+.lb-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+    margin-bottom: 40px;
+}
+
+.lb-stat-card {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(255,255,255,0.05);
+    border-radius: 16px;
+    padding: 25px;
+    text-align: center;
+    transition: all 0.3s ease;
+}
+.lb-stat-card:hover {
+    background: rgba(255,255,255,0.05);
+    transform: translateY(-5px);
+}
+
+.lb-tabs {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 30px;
+    flex-wrap: wrap;
+}
+
+.lb-tab-btn {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: var(--text2);
+    padding: 10px 20px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+.lb-tab-btn:hover {
+    background: rgba(255,255,255,0.1);
+    color: white;
+}
+.lb-tab-btn.active {
+    background: linear-gradient(135deg, var(--cyan), #0077ff);
+    border-color: transparent;
+    color: white;
+    box-shadow: 0 5px 15px rgba(0,229,255,0.3);
+}
+
+.lb-search-container {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    margin-bottom: 40px;
+    flex-wrap: wrap;
+}
+
+.lb-search-input {
+    width: 100%;
+    max-width: 400px;
+    background: rgba(0,0,0,0.5);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    padding: 14px 20px 14px 45px;
+    color: white;
+    font-size: 14px;
+    outline: none;
+    transition: all 0.3s ease;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512' fill='%23888'%3E%3Cpath d='M416 208c0 45.9-11.4 89.1-31.4 127.3l113.8 113.8c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0l-113.8-113.8C301.1 400.6 257.9 412 212 412 94.9 412 0 317.1 0 200S94.9 0 212 0s212 94.9 212 200zM212 64C136.9 64 76 124.9 76 200s60.9 136 136 136 136-60.9 136-136S287.1 64 212 64z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: 15px center;
+    background-size: 16px;
+}
+.lb-search-input:focus {
+    border-color: var(--cyan);
+    box-shadow: 0 0 0 3px rgba(0,229,255,0.1);
+}
+
+.lb-btn-me {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: white;
+    padding: 14px 24px;
+    border-radius: 12px;
+    font-weight: 800;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+.lb-btn-me:hover {
+    background: rgba(255,255,255,0.1);
+    border-color: rgba(255,255,255,0.2);
+}
+
+.lb-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 15px;
+}
+
+/* Row Styles (Premium Glassmorphic Match Card design) */
+.lb-row {
+    background: rgba(20, 20, 31, 0.6) !important;
+    backdrop-filter: blur(10px) !important;
+    -webkit-backdrop-filter: blur(10px) !important;
+    border: 1px solid rgba(255, 255, 255, 0.05) !important;
+    border-radius: 12px !important;
+    padding: 15px 20px !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 15px !important;
+    position: relative !important;
+    overflow: hidden !important;
+    transition: all 0.3s ease !important;
+    text-decoration: none !important;
+}
+.lb-row:hover {
+    background: rgba(30, 30, 45, 0.8) !important;
+    border-color: rgba(255, 255, 255, 0.1) !important;
+    transform: translateX(5px) !important;
+}
+.lb-row::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 4px;
+    height: 100%;
+    background: var(--cyan);
+    box-shadow: 0 0 10px var(--cyan);
+}
+.lb-row.team-row::before {
+    background: #00ff66;
+    box-shadow: 0 0 10px #00ff66;
+}
+.lb-row.user-row::before {
+    background: #00e5ff;
+    box-shadow: 0 0 10px #00e5ff;
+}
+
+.lb-rank {
+    font-size: 18px;
+    font-weight: 900;
+    color: var(--text3);
+    width: 40px;
+    text-align: center;
+}
+.lb-row.rank-1 { background: linear-gradient(90deg, rgba(255, 215, 0, 0.05), transparent) !important; }
+.lb-row.rank-1::before { background: #ffd700; box-shadow: 0 0 10px #ffd700; }
+.lb-row.rank-1 .lb-rank { color: #ffd700; }
+.lb-row.rank-2 { background: linear-gradient(90deg, rgba(192, 192, 192, 0.05), transparent) !important; }
+.lb-row.rank-2::before { background: #c0c0c0; box-shadow: 0 0 10px #c0c0c0; }
+.lb-row.rank-2 .lb-rank { color: #c0c0c0; }
+.lb-row.rank-3 { background: linear-gradient(90deg, rgba(205, 127, 50, 0.05), transparent) !important; }
+.lb-row.rank-3::before { background: #cd7f32; box-shadow: 0 0 10px #cd7f32; }
+.lb-row.rank-3 .lb-rank { color: #cd7f32; }
+
+.lb-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #111;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+}
+.lb-avatar.team-logo {
+    border-radius: 8px;
+}
+.lb-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.lb-info {
+    flex: 1;
+}
+.lb-name {
+    font-size: 15px;
+    font-weight: 800;
+    color: white;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.lb-tags {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.lb-tag {
+    background: rgba(255,255,255,0.05);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 9px;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--text3);
+}
+
+.lb-stats {
+    text-align: right;
+}
+.lb-trophies {
+    font-size: 16px;
+    font-weight: 900;
+    color: var(--cyan);
+    font-family: 'JetBrains Mono', monospace;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-bottom: 4px;
+}
+.lb-wl {
+    font-size: 11px;
+    color: var(--text3);
+    font-weight: 700;
+}
+
+/* Podium Styles */
+.podium-container {
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 20px;
+    margin-bottom: 50px;
+    margin-top: 20px;
+    min-height: 250px;
+    perspective: 1000px;
+}
+.podium-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 150px;
+    animation: fadeInUp 0.8s ease backwards;
+    text-decoration: none;
+    transition: transform 0.3s ease;
+}
+.podium-item:hover {
+    transform: translateY(-10px);
+}
+.podium-item.rank-1 { z-index: 3; animation-delay: 0.4s; width: 180px; order: 2; }
+.podium-item.rank-2 { z-index: 2; animation-delay: 0.2s; order: 1; }
+.podium-item.rank-3 { z-index: 1; animation-delay: 0.6s; order: 3; }
+
+.podium-avatar {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    margin-bottom: -15px;
+    border: 3px solid transparent;
+    z-index: 2;
+    background: #111;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 15px 30px rgba(0,0,0,0.6);
+}
+.rank-1 .podium-avatar { width: 110px; height: 110px; border-color: #ffd700; box-shadow: 0 0 40px rgba(255,215,0,0.4); margin-bottom: -20px; }
+.rank-2 .podium-avatar { border-color: #c0c0c0; box-shadow: 0 0 30px rgba(192,192,192,0.4); }
+.rank-3 .podium-avatar { border-color: #cd7f32; box-shadow: 0 0 30px rgba(205,127,50,0.4); }
+.podium-avatar.team-logo { border-radius: 12px; }
+.podium-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+.podium-step {
+    width: 100%;
+    background: rgba(255,255,255,0.02);
+    border-top-left-radius: 16px;
+    border-top-right-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 30px;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-bottom: none;
+    position: relative;
+    overflow: hidden;
+    backdrop-filter: blur(10px);
+}
+.rank-1 .podium-step { height: 180px; background: linear-gradient(180deg, rgba(255,215,0,0.15) 0%, rgba(0,0,0,0) 100%); border-color: rgba(255,215,0,0.3); }
+.rank-2 .podium-step { height: 130px; background: linear-gradient(180deg, rgba(192,192,192,0.1) 0%, rgba(0,0,0,0) 100%); border-color: rgba(192,192,192,0.3); }
+.rank-3 .podium-step { height: 100px; background: linear-gradient(180deg, rgba(205,127,50,0.1) 0%, rgba(0,0,0,0) 100%); border-color: rgba(205,127,50,0.3); }
+
+.podium-name {
+    font-weight: 900;
+    font-size: 14px;
+    color: white;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 90%;
+    margin-top: 10px;
+    z-index: 2;
+}
+.rank-1 .podium-name { font-size: 18px; color: #ffd700; text-shadow: 0 0 10px rgba(255,215,0,0.5); }
+
+.podium-rank-num {
+    font-size: 40px;
+    font-weight: 900;
+    opacity: 0.15;
+    position: absolute;
+    bottom: 5px;
+    font-family: 'JetBrains Mono', monospace;
+    z-index: 1;
+}
+.rank-1 .podium-rank-num { color: #ffd700; opacity: 0.25; font-size: 60px; }
+.rank-2 .podium-rank-num { color: #c0c0c0; }
+.rank-3 .podium-rank-num { color: #cd7f32; }
+
+@keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Stagger list items */
+.leaderboard-rows .lb-row {
+    animation: fadeInUp 0.5s ease backwards;
+}
+.leaderboard-rows .lb-row:nth-child(1) { animation-delay: 0.1s; }
+.leaderboard-rows .lb-row:nth-child(2) { animation-delay: 0.15s; }
+.leaderboard-rows .lb-row:nth-child(3) { animation-delay: 0.2s; }
+.leaderboard-rows .lb-row:nth-child(4) { animation-delay: 0.25s; }
+.leaderboard-rows .lb-row:nth-child(5) { animation-delay: 0.3s; }
+</style>
+
+<div style="min-height: 85vh; padding: 40px 20px; position: relative;">
+  
+  <!-- Ambient background glow -->
+  <div style="position: absolute; top: -100px; left: 50%; transform: translateX(-50%); width: 80vw; height: 500px; background: var(--cyan); filter: blur(200px); opacity: 0.1; z-index: 0; pointer-events: none;"></div>
+
+  <div class="lb-container" style="position: relative; z-index: 1;">
+    
+    <div style="text-align: center; margin-bottom: 50px;">
+      <h1 style="font-size: 48px; font-weight: 900; color: white; text-transform: uppercase; letter-spacing: -1px; margin: 0 0 10px 0; display: flex; align-items: center; justify-content: center; gap: 15px;">
+        <i class="fa-solid fa-trophy" style="color: #ffd700; text-shadow: 0 0 20px rgba(255,215,0,0.5);"></i> Clasament Global
+      </h1>
+      <p style="color: var(--text3); font-size: 16px; text-transform: uppercase; letter-spacing: 2px; margin: 0; font-weight: 700;">Jucători Top · Echipe Top · Statistici Live</p>
+    </div>
+
+
+
+    <!-- GAME TABS -->
+    <div class="lb-tabs">
+      <button class="lb-tab-btn active" data-game="all" onclick="filterGame('all', this)">Toate Jocurile</button>
+      {% for g in ['cs2','valorant','dota2','fc26','pubg','lol','apex','fortnite','efootball','efootball_mobile','pubg_mobile','clash_royale','rocket_league','brawl_stars'] %}
+        <button class="lb-tab-btn" data-game="{{ g }}" onclick="filterGame('{{ g }}', this)">{{ g.upper() }}</button>
+      {% endfor %}
+    </div>
+
+    <!-- SEARCH & LOCUL MEU -->
+    <div class="lb-search-container">
+      <input type="text" id="search-input" class="lb-search-input" placeholder="Caută jucător sau echipă...">
+      {% if current_user.is_authenticated %}
+        <button class="lb-btn-me" onclick="scrollToMe()"><i class="fa-solid fa-location-crosshairs"></i> Găsește-mă</button>
+      {% endif %}
+    </div>
+
+    <div style="display: grid; gap: 40px;">
+      
+      <!-- TEAMS -->
+      <div class="lb-glass-panel">
+        <h2 style="font-size: 20px; font-weight: 900; color: white; text-transform: uppercase; letter-spacing: 1px; margin: 0 0 25px 0; display: flex; align-items: center; gap: 10px;">
+          <i class="fa-solid fa-shield-halved" style="color: #00ff66;"></i> Top Echipe
+        </h2>
+        
+        {% if teams %}
+          {% set top_teams = teams[:3] %}
+          {% if top_teams|length > 0 %}
+            <div class="podium-container">
+              {% for tdata in top_teams %}
+                {% set team = tdata.team %}
+                <a href="{{ url_for('teams.detail', id=team.id) }}" class="podium-item rank-{{ loop.index }}">
+                  {% if loop.index == 1 %}<i class="fa-solid fa-crown" style="color: #ffd700; font-size: 24px; margin-bottom: -10px; z-index: 3; filter: drop-shadow(0 0 10px rgba(255,215,0,0.8));"></i>{% endif %}
+                  <div class="podium-avatar team-logo">
+                    {% if team.logo_file and team.logo_file != 'default_team.png' %}
+                      <img src="{{ url_for('static', filename='team_pics/' + team.logo_file) }}" alt="Logo">
+                    {% else %}
+                      <span style="font-weight: 900; color: white; font-size: 24px;">{{ team.name[:2]|upper }}</span>
+                    {% endif %}
+                  </div>
+                  <div class="podium-step">
+                    <div class="podium-name">{{ team.name }}</div>
+                    <div style="font-size: 12px; color: var(--text3); font-weight: 800; margin-top: 5px;"><i class="fa-solid fa-trophy" style="color: var(--cyan);"></i> {{ tdata.trophies }}</div>
+                    <div class="podium-rank-num">{{ loop.index }}</div>
+                  </div>
+                </a>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          <div class="lb-grid leaderboard-rows">
+            {% for tdata in teams %}
+              {% if loop.index > 3 %}
+                {% set team = tdata.team %}
+                <a href="{{ url_for('teams.detail', id=team.id) }}" class="lb-row team-row" data-game="{{ team.game }}">
+                  <div class="lb-rank">#{{ loop.index }}</div>
+                  
+                  <div class="lb-avatar team-logo">
+                    {% if team.logo_file and team.logo_file != 'default_team.png' %}
+                      <img src="{{ url_for('static', filename='team_pics/' + team.logo_file) }}" alt="Logo">
+                    {% else %}
+                      <span style="font-weight: 900; color: white; font-size: 14px;">{{ team.name[:2]|upper }}</span>
+                    {% endif %}
+                  </div>
+                  
+                  <div class="lb-info">
+                    <div class="lb-name">{{ team.name }}</div>
+                    <div class="lb-tags">
+                      <span class="lb-tag" style="color: #00ff66; border: 1px solid rgba(0,255,102,0.3);">{{ team.game.upper() }}</span>
+                      <span class="lb-tag">[{{ team.tag }}]</span>
+                    </div>
+                  </div>
+                  
+                  <div class="lb-stats">
+                    <div class="lb-trophies"><i class="fa-solid fa-trophy" style="font-size: 12px;"></i> {{ tdata.trophies }}</div>
+                    <div class="lb-wl"><span style="color: #00ff66;">W:{{ tdata.wins }}</span> / <span style="color: #ef4444;">L:{{ tdata.losses }}</span></div>
+                  </div>
+                </a>
+              {% endif %}
+            {% endfor %}
+          </div>
+          {% if teams|length > 20 %}
+          <div style="text-align: center; margin-top: 30px;">
+            <button id="loadMoreTeams" class="lb-btn-me" onclick="loadMoreTeams()" style="background: transparent; border-color: var(--cyan); color: var(--cyan);">Încarcă mai multe echipe <i class="fa-solid fa-angle-down"></i></button>
+          </div>
+          {% endif %}
+        {% else %}
+          <div style="text-align: center; padding: 30px; color: var(--text3);">Nicio echipă înregistrată.</div>
+        {% endif %}
+      </div>
+
+      <!-- USERS -->
+      <div class="lb-glass-panel">
+        <h2 style="font-size: 20px; font-weight: 900; color: white; text-transform: uppercase; letter-spacing: 1px; margin: 0 0 25px 0; display: flex; align-items: center; gap: 10px;">
+          <i class="fa-solid fa-users" style="color: var(--cyan);"></i> Top Jucători
+        </h2>
+        
+        {% if users %}
+          {% set top_users = users[:3] %}
+          {% if top_users|length > 0 %}
+            <div class="podium-container">
+              {% for udata in top_users %}
+                {% set u = udata['user'] %}
+                <a href="{{ url_for('main.profile', username=u.username) }}" class="podium-item rank-{{ loop.index }}">
+                  {% if loop.index == 1 %}<i class="fa-solid fa-crown" style="color: #ffd700; font-size: 24px; margin-bottom: -10px; z-index: 3; filter: drop-shadow(0 0 10px rgba(255,215,0,0.8));"></i>{% endif %}
+                  <div class="podium-avatar">
+                    {% if u.avatar_file and u.avatar_file != 'default_user.png' %}
+                      <img src="{{ url_for('static', filename='profile_pics/' + u.avatar_file) }}" alt="Avatar">
+                    {% else %}
+                      <span style="font-weight: 900; color: white; font-size: 24px;">{{ u.username[0]|upper }}</span>
+                    {% endif %}
+                  </div>
+                  <div class="podium-step">
+                    <div class="podium-name">{{ u.username }}</div>
+                    <div style="font-size: 12px; color: var(--text3); font-weight: 800; margin-top: 5px;"><i class="fa-solid fa-trophy" style="color: var(--cyan);"></i> {{ udata['trophies'] }}</div>
+                    <div class="podium-rank-num">{{ loop.index }}</div>
+                  </div>
+                </a>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          <div class="lb-grid leaderboard-rows">
+            {% for udata in users %}
+              {% if loop.index > 3 %}
+                {% set u = udata['user'] %}
+                <a href="{{ url_for('main.profile', username=u.username) }}" class="lb-row user-row" data-games="{{ u.played_games }}" data-username="{{ u.username }}">
+                  <div class="lb-rank">#{{ loop.index }}</div>
+                  
+                  <div class="lb-avatar">
+                    {% if u.avatar_file and u.avatar_file != 'default_user.png' %}
+                      <img src="{{ url_for('static', filename='profile_pics/' + u.avatar_file) }}" alt="Avatar">
+                    {% else %}
+                      <span style="font-weight: 900; color: white; font-size: 14px;">{{ u.username[0]|upper }}</span>
+                    {% endif %}
+                  </div>
+                  
+                  <div class="lb-info">
+                    <div class="lb-name">
+                      {{ u.username }}
+                      {% if udata['wins'] > 5 %}
+                        <span style="background: linear-gradient(135deg, #B9F2FF, #00C5FF); color: #000; font-size: 9px; font-weight: 900; padding: 2px 6px; border-radius: 4px;">DIAMOND</span>
+                      {% endif %}
+                    </div>
+                    <div class="lb-tags">
+                      <span class="lb-tag" style="color: #ffaa00;"><i class="fa-solid fa-star"></i> Nvl. {{ u.level }}</span>
+                      {% if u.favorite_game %}
+                        <span class="lb-tag">{{ u.favorite_game.upper() }}</span>
+                      {% endif %}
+                    </div>
+                  </div>
+                  
+                  <div class="lb-stats">
+                    <div class="lb-trophies"><i class="fa-solid fa-trophy" style="font-size: 12px;"></i> {{ udata['trophies'] }}</div>
+                    <div class="lb-wl"><span style="color: #00ff66;">W:{{ udata['wins'] }}</span> / <span style="color: #ef4444;">L:{{ udata['losses'] }}</span></div>
+                  </div>
+                </a>
+              {% endif %}
+            {% endfor %}
+          </div>
+          {% if users|length > 20 %}
+          <div style="text-align: center; margin-top: 30px;">
+            <button id="loadMoreUsers" class="lb-btn-me" onclick="loadMoreUsers()" style="background: transparent; border-color: var(--cyan); color: var(--cyan);">Încarcă mai mulți jucători <i class="fa-solid fa-angle-down"></i></button>
+          </div>
+          {% endif %}
+        {% else %}
+          <div style="text-align: center; padding: 30px; color: var(--text3);">Niciun utilizator înregistrat.</div>
+        {% endif %}
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+let currentGame = 'all';
+let searchQuery = '';
+let teamsPage = 1;
+let usersPage = 1;
+
+// Load initial URL state
+function loadURLState() {
+  const params = new URLSearchParams(window.location.search);
+  const game = params.get('game');
+  const search = params.get('search');
+  
+  if (game) {
+    currentGame = game;
+    const btn = document.querySelector(`[data-game="${game}"]`);
+    if (btn) filterGame(game, btn);
+  }
+  
+  if (search) {
+    searchQuery = search;
+    document.getElementById('search-input').value = search;
+    updateFilters();
+  }
+}
+
+// Update URL without reload
+function updateURLState() {
+  const params = new URLSearchParams();
+  if (currentGame !== 'all') params.set('game', currentGame);
+  if (searchQuery) params.set('search', searchQuery);
+  
+  const newURL = params.toString() ? `?${params.toString()}` : window.location.pathname;
+  window.history.replaceState({}, '', newURL);
+}
+
+function updateFilters() {
+  // Filter teams
+  document.querySelectorAll('.team-row').forEach(row => {
+    const gameMatch = (currentGame === 'all' || row.dataset.game === currentGame);
+    
+    // Find team name and tag
+    const nameEl = row.querySelector('.lb-name');
+    const tagEl = row.querySelector('.lb-tag:nth-child(2)'); // Assuming tag is second
+    
+    const teamName = nameEl ? nameEl.textContent.toLowerCase() : '';
+    const teamTag = tagEl ? tagEl.textContent.toLowerCase() : '';
+    
+    const searchMatch = teamName.includes(searchQuery) || teamTag.includes(searchQuery);
+    
+    if (gameMatch && searchMatch) {
+      row.style.display = 'flex';
+    } else {
+      row.style.display = 'none';
+    }
+  });
+
+  // Filter users
+  document.querySelectorAll('.user-row').forEach(row => {
+    const games = row.dataset.games.split(',');
+    const gameMatch = (currentGame === 'all' || games.includes(currentGame));
+    
+    const username = row.dataset.username ? row.dataset.username.toLowerCase() : '';
+    const searchMatch = username.includes(searchQuery);
+    
+    if (gameMatch && searchMatch) {
+      row.style.display = 'flex';
+    } else {
+      row.style.display = 'none';
+    }
+  });
+}
+
+function filterGame(game, btn) {
+  // Update active button
+  document.querySelectorAll('.lb-tab-btn').forEach(b => {
+    b.classList.remove('active');
+  });
+  btn.classList.add('active');
+
+  currentGame = game;
+  updateFilters();
+  updateURLState();
+}
+
+function loadMoreTeams() {
+  teamsPage++;
+  
+  fetch(`/leaderboard/teams?page=${teamsPage}`)
+    .then(response => {
+      if (!response.ok) throw new Error('Network error');
+      return response.text();
+    })
+    .then(html => {
+      const grid = document.querySelectorAll('.leaderboard-rows')[0];
+      if (grid) {
+        const tempDiv = document.createElement('div');
+        tempDiv.innerHTML = html;
+        // Basic extraction, might need adjustment based on how the fragment is structured
+        // In the interest of keeping the UI uniform, the backend fragment should return .lb-row items
+        const newRows = tempDiv.querySelectorAll('.team-row');
+        newRows.forEach(row => {
+            row.classList.add('lb-row');
+            grid.appendChild(row);
+        });
+      }
+    })
+    .catch(error => {
+      console.error('Error loading more teams:', error);
+      alert('Eroare la încărcarea mai multor echipe. Încercați din nou.');
+      teamsPage--;
+    });
+}
+
+function loadMoreUsers() {
+  usersPage++;
+  
+  fetch(`/leaderboard/users?page=${usersPage}`)
+    .then(response => {
+      if (!response.ok) throw new Error('Network error');
+      return response.text();
+    })
+    .then(html => {
+      const grids = document.querySelectorAll('.leaderboard-rows');
+      const usersGrid = grids[grids.length - 1];
+      if (usersGrid) {
+        const tempDiv = document.createElement('div');
+        tempDiv.innerHTML = html;
+        const newRows = tempDiv.querySelectorAll('.user-row');
+        newRows.forEach(row => {
+            row.classList.add('lb-row');
+            usersGrid.appendChild(row);
+        });
+      }
+    })
+    .catch(error => {
+      console.error('Error loading more users:', error);
+      alert('Eroare la încărcarea mai multor jucători. Încercați din nou.');
+      usersPage--;
+    });
+}
+
+document.getElementById('search-input').addEventListener('input', function(e) {
+  searchQuery = e.target.value.toLowerCase();
+  updateFilters();
+  updateURLState();
+});
+
+// Load state on page load
+window.addEventListener('DOMContentLoaded', loadURLState);
+
+const currentUsername = "{{ current_user.username if current_user.is_authenticated else '' }}";
+
+function scrollToMe() {
+  if (!currentUsername) {
+    alert("Trebuie să fii logat pentru a folosi această funcție!");
+    return;
+  }
+  const row = document.querySelector(`.user-row[data-username="${currentUsername}"]`);
+  if (row) {
+    // Reset filters to show all
+    currentGame = 'all';
+    searchQuery = '';
+    document.getElementById('search-input').value = '';
+    
+    // Set "Toate" button as active
+    const allBtn = document.querySelector('.lb-tab-btn[data-game="all"]');
+    if (allBtn) {
+        document.querySelectorAll('.lb-tab-btn').forEach(b => b.classList.remove('active'));
+        allBtn.classList.add('active');
+    }
+    
+    updateFilters();
+    
+    setTimeout(() => {
+      row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      
+      // Highlight effect
+      const originalBg = row.style.background;
+      row.style.background = 'rgba(0, 229, 255, 0.2)';
+      row.style.borderColor = 'var(--cyan)';
+      
+      setTimeout(() => {
+        row.style.background = originalBg;
+        row.style.borderColor = 'rgba(255,255,255,0.05)';
+      }, 2000);
+    }, 100);
+  } else {
+    alert("Nu te-am găsit în clasament (poate nu ai jucat niciun meci încă).");
+  }
+}
+</script>
+{% endblock %}

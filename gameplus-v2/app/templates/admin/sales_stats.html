@@ -1,0 +1,134 @@
+{% extends 'admin/layout.html' %}
+{% block admin_content %}
+<div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 2rem;">
+  <div>
+    <h1 style="font-size: 32px; font-weight: 900; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 1px; color: white; display: flex; align-items: center; gap: 12px;">
+      <i class="fa-solid fa-chart-line" style="color: var(--cyan);"></i> Statistici Vânzări
+    </h1>
+    <p style="color: var(--text3); font-size: 14px; margin: 0;">Performanța magazinului pe baza tranzacțiilor reale.</p>
+  </div>
+  <a href="{{ url_for('admin.dashboard') }}" class="btn-ghost-premium" style="padding: 10px 18px; font-size: 13px; border-radius: 10px;">
+    <i class="fa-solid fa-arrow-left"></i> Dashboard
+  </a>
+</div>
+
+<!-- STATISTICI SUMARE -->
+<div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-bottom: 24px;">
+  <div class="admin-card" style="text-align: center;">
+    <div style="font-size: 28px; font-weight: 900; color: #fbbf24;">{{ stats.total_revenue }}</div>
+    <div style="font-size: 11px; color: var(--text3); text-transform: uppercase; margin-top: 4px; font-weight: 700;">GP Total</div>
+  </div>
+  <div class="admin-card" style="text-align: center;">
+    <div style="font-size: 28px; font-weight: 900; color: white;">{{ stats.total_sales }}</div>
+    <div style="font-size: 11px; color: var(--text3); text-transform: uppercase; margin-top: 4px; font-weight: 700;">Vânzări</div>
+  </div>
+  <div class="admin-card" style="text-align: center;">
+    <div style="font-size: 28px; font-weight: 900; color: var(--cyan);">{{ stats.revenue_today }}</div>
+    <div style="font-size: 11px; color: var(--text3); text-transform: uppercase; margin-top: 4px; font-weight: 700;">GP Azi</div>
+  </div>
+  <div class="admin-card" style="text-align: center;">
+    <div style="font-size: 28px; font-weight: 900; color: white;">{{ stats.sales_week }}</div>
+    <div style="font-size: 11px; color: var(--text3); text-transform: uppercase; margin-top: 4px; font-weight: 700;">7 Zile</div>
+  </div>
+  <div class="admin-card" style="text-align: center;">
+    <div style="font-size: 28px; font-weight: 900; color: #10b981;">{{ stats.avg_sale }}</div>
+    <div style="font-size: 11px; color: var(--text3); text-transform: uppercase; margin-top: 4px; font-weight: 700;">Medie/Vânzare</div>
+  </div>
+</div>
+
+<!-- GRAFIC VENIT 7 ZILE -->
+<div class="admin-card" style="margin-bottom: 24px;">
+  <h3 style="font-size: 14px; font-weight: 800; color: white; text-transform: uppercase; letter-spacing: 1px; margin: 0 0 20px;">
+    <i class="fa-solid fa-chart-area" style="color: var(--cyan);"></i> Venit (ultimele 7 zile)
+  </h3>
+  {% set max_rev = chart_revenue|max %}
+  {% if max_rev == 0 %}{% set max_rev = 1 %}{% endif %}
+  <div style="display: flex; align-items: flex-end; gap: 12px; height: 160px; padding-top: 10px;">
+    {% for i in range(chart_labels|length) %}
+    <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; height: 100%; justify-content: flex-end;">
+      <div style="font-size: 11px; color: var(--text2); font-weight: 700;">{{ chart_revenue[i] }}</div>
+      <div style="width: 100%; max-width: 50px; background: linear-gradient(180deg, var(--cyan), #0077ff); border-radius: 8px 8px 0 0; height: {{ (chart_revenue[i] / max_rev * 120)|round|int }}px; min-height: 3px; box-shadow: 0 0 15px rgba(0,229,255,0.3); transition: height 0.3s;"></div>
+      <div style="font-size: 11px; color: var(--text3); font-weight: 700;">{{ chart_labels[i] }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px;">
+  <!-- TOP ARTICOLE -->
+  <div class="admin-card">
+    <h3 style="font-size: 14px; font-weight: 800; color: white; text-transform: uppercase; letter-spacing: 1px; margin: 0 0 16px;">
+      <i class="fa-solid fa-fire" style="color: #fbbf24;"></i> Top Articole Vândute
+    </h3>
+    {% if top_items %}
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      {% for item in top_items %}
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <div style="width: 24px; height: 24px; border-radius: 6px; background: rgba(0,229,255,0.1); color: var(--cyan); display: grid; place-items: center; font-size: 12px; font-weight: 800; flex-shrink: 0;">{{ loop.index }}</div>
+        <div style="flex: 1; min-width: 0;">
+          <div style="color: white; font-size: 14px; font-weight: 600;">{{ item.name }}</div>
+        </div>
+        <div style="text-align: right;">
+          <div style="color: white; font-size: 13px; font-weight: 800;">{{ item.count }}x</div>
+          <div style="color: #fbbf24; font-size: 11px;">{{ item.revenue }} GP</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p style="color: var(--text3); font-size: 13px; text-align: center; padding: 30px;">Nicio vânzare încă.</p>
+    {% endif %}
+  </div>
+
+  <!-- VÂNZĂRI PE CATEGORIE -->
+  <div class="admin-card">
+    <h3 style="font-size: 14px; font-weight: 800; color: white; text-transform: uppercase; letter-spacing: 1px; margin: 0 0 16px;">
+      <i class="fa-solid fa-layer-group" style="color: var(--cyan);"></i> Vânzări pe Categorie
+    </h3>
+    {% if by_category %}
+    {% set max_cat = by_category[0].revenue if by_category[0].revenue else 1 %}
+    <div style="display: flex; flex-direction: column; gap: 14px;">
+      {% for cat in by_category %}
+      <div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+          <span style="color: var(--text2); font-size: 13px; font-weight: 600;">{{ cat.name }}</span>
+          <span style="color: white; font-size: 13px; font-weight: 800;">{{ cat.revenue }} GP <span style="color: var(--text3); font-weight: 600;">({{ cat.count }})</span></span>
+        </div>
+        <div style="height: 8px; background: rgba(255,255,255,0.05); border-radius: 4px; overflow: hidden;">
+          <div style="height: 100%; width: {{ (cat.revenue / max_cat * 100)|round|int }}%; background: linear-gradient(90deg, var(--cyan), #0077ff); border-radius: 4px;"></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p style="color: var(--text3); font-size: 13px; text-align: center; padding: 30px;">Nicio vânzare încă.</p>
+    {% endif %}
+  </div>
+</div>
+
+<!-- ULTIMELE TRANZACȚII -->
+<div class="admin-card" style="padding: 0;">
+  <div style="padding: 20px 24px; border-bottom: 1px solid rgba(255,255,255,0.05);">
+    <h3 style="font-size: 14px; font-weight: 800; color: white; text-transform: uppercase; letter-spacing: 1px; margin: 0;">
+      <i class="fa-solid fa-clock-rotate-left" style="color: var(--cyan);"></i> Ultimele Tranzacții
+    </h3>
+  </div>
+  <div class="admin-table-wrap" style="border: none;">
+    <table class="admin-table">
+      <thead><tr><th>Utilizator</th><th>Articol</th><th>Preț</th><th>Când</th></tr></thead>
+      <tbody>
+        {% for s in recent_sales %}
+        <tr>
+          <td><a href="{{ url_for('admin.user_detail', uid=s.user.id) }}" style="color: white; text-decoration: none; font-weight: 700;">{{ s.user.username }}</a></td>
+          <td style="color: var(--text2);">{{ s.txn.item_name }}</td>
+          <td style="color: #fbbf24; font-weight: 700;">{{ s.txn.price }} GP</td>
+          <td style="color: var(--text3); font-size: 13px;">{{ s.txn.time_ago() }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" style="text-align: center; color: var(--text3); padding: 40px;">Nicio tranzacție înregistrată încă.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

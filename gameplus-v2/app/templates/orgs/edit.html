@@ -1,0 +1,275 @@
+{% extends "base.html" %}
+{% block title %}Editează Organizația {{ org.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Premium Form Design (Cyberpunk / Neon Aesthetic) */
+.premium-form-container {
+    max-width: 800px;
+    margin: 0 auto;
+    font-family: 'Outfit', sans-serif;
+}
+
+.premium-section {
+    background: rgba(10, 10, 20, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 20px;
+    padding: 35px;
+    margin-bottom: 30px;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    transition: transform 0.3s ease, border-color 0.3s ease;
+}
+
+.premium-section:hover {
+    border-color: rgba(176, 102, 255, 0.3);
+}
+
+.section-header {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 25px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.section-icon {
+    width: 45px;
+    height: 45px;
+    border-radius: 12px;
+    background: rgba(176, 102, 255, 0.1);
+    border: 1px solid rgba(176, 102, 255, 0.3);
+    color: #b066ff;
+    display: grid;
+    place-items: center;
+    font-size: 1.2rem;
+}
+
+.section-title {
+    font-size: 1.2rem;
+    font-weight: 900;
+    color: white;
+    margin: 0;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.premium-input {
+    background: rgba(0, 0, 0, 0.5) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    border-radius: 12px !important;
+    color: white !important;
+    padding: 14px 16px !important;
+    font-size: 0.95rem;
+    transition: all 0.3s ease !important;
+    width: 100%;
+}
+
+.premium-input:focus {
+    border-color: #b066ff !important;
+    box-shadow: 0 0 0 3px rgba(176, 102, 255, 0.1) !important;
+    outline: none !important;
+}
+
+.premium-label {
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+    display: block;
+}
+
+.submit-btn {
+    background: linear-gradient(135deg, #b066ff, #6a00ff);
+    border: none;
+    padding: 16px 32px;
+    border-radius: 12px;
+    color: white;
+    font-weight: 900;
+    font-size: 1.1rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    box-shadow: 0 10px 25px rgba(176, 102, 255, 0.4);
+    transition: all 0.3s ease;
+    width: 100%;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+}
+
+.submit-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 15px 35px rgba(176, 102, 255, 0.6);
+}
+
+.btn-ghost-premium {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: white;
+    padding: 16px 32px;
+    border-radius: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    transition: all 0.3s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    flex: 0 0 auto;
+}
+
+.btn-ghost-premium:hover {
+    background: rgba(255,255,255,0.1);
+    color: white;
+}
+
+/* File input styling */
+input[type="file"].premium-input {
+    padding: 10px !important;
+}
+input[type="file"]::file-selector-button {
+    background: rgba(255,255,255,0.1);
+    border: none;
+    color: white;
+    padding: 8px 16px;
+    border-radius: 8px;
+    margin-right: 15px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: background 0.2s;
+}
+input[type="file"]::file-selector-button:hover {
+    background: rgba(255,255,255,0.2);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="min-height: 85vh; padding: 40px 20px; position: relative;">
+  
+  <!-- Ambient background glow -->
+  <div style="position: absolute; top: 10%; left: 10%; width: 400px; height: 400px; background: #b066ff; filter: blur(150px); opacity: 0.1; z-index: 0; pointer-events: none; border-radius: 50%;"></div>
+
+  <div class="container premium-form-container" style="position: relative; z-index: 1;">
+    
+    <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 40px; flex-wrap: wrap; gap: 20px;">
+      <div>
+        <h1 style="font-size: 36px; font-weight: 900; color: white; text-transform: uppercase; letter-spacing: 1px; margin: 0 0 5px 0;">
+          Editează <span style="color: #b066ff;">Organizația</span>
+        </h1>
+        <p style="color: var(--text3); font-size: 14px; margin: 0;">
+          Modifică detaliile pentru: <strong style="color: white;">{{ org.name }}</strong>
+        </p>
+      </div>
+      <a href="{{ url_for('teams.org_detail', id=org.id) }}" class="btn-ghost-premium" style="padding: 10px 20px; font-size: 13px;">
+        <i class="fa-solid fa-arrow-left" style="margin-right: 8px;"></i> Înapoi
+      </a>
+    </div>
+
+    <form method="POST" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+      
+      <!-- 1. DETALII PRINCIPALE -->
+      <div class="premium-section">
+        <div class="section-header">
+          <div class="section-icon"><i class="fa-solid fa-building"></i></div>
+          <h2 class="section-title">Detalii Principale</h2>
+        </div>
+        
+        <div style="margin-bottom: 24px;">
+          <label class="premium-label">Numele Organizației</label>
+          <input type="text" name="name" class="premium-input" value="{{ org.name }}" required>
+        </div>
+
+        <div style="margin-bottom: 24px;">
+          <label class="premium-label">Descriere</label>
+          <textarea name="description" rows="4" class="premium-input" style="resize: vertical;">{{ org.description }}</textarea>
+        </div>
+      </div>
+
+      <!-- 2. IDENTITATE VIZUALĂ -->
+      <div class="premium-section">
+        <div class="section-header">
+          <div class="section-icon" style="background: rgba(0, 229, 255, 0.1); border-color: rgba(0, 229, 255, 0.3); color: var(--cyan);"><i class="fa-solid fa-image"></i></div>
+          <h2 class="section-title">Identitate Vizuală</h2>
+        </div>
+        
+        <div style="margin-bottom: 30px;">
+          <label class="premium-label">Logo Organizație</label>
+          <div style="display: flex; align-items: center; gap: 20px; background: rgba(0,0,0,0.3); padding: 15px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.05);">
+            {% if org.logo_file != 'default_org.png' %}
+              <img src="{{ url_for('static', filename='org_pics/' + org.logo_file) }}" alt="Logo" style="width: 80px; height: 80px; border-radius: 12px; object-fit: contain; background: #111; padding: 5px; border: 1px solid rgba(255,255,255,0.1);">
+            {% else %}
+              <div style="width: 80px; height: 80px; background: #111; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 32px; color: #b066ff; border: 1px solid rgba(255,255,255,0.1);">
+                {{ org.name[0].upper() }}
+              </div>
+            {% endif %}
+            <div style="flex: 1;">
+              <input type="file" name="logo" accept="image/png, image/jpeg, image/jpg" class="premium-input">
+              <span style="display: block; font-size: 11px; color: var(--text3); margin-top: 8px;">Recomandat: 200x200px, PNG transparent.</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="premium-label">Banner de Fundal</label>
+          <div style="display: flex; flex-direction: column; gap: 15px; background: rgba(0,0,0,0.3); padding: 15px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.05);">
+            {% if org.banner_file and org.banner_file != 'default_banner.png' %}
+              <div style="width: 100%; height: 100px; background: url('{{ url_for('static', filename='org_pics/' + org.banner_file) }}'); background-size: cover; background-position: center; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);"></div>
+            {% else %}
+              <div style="width: 100%; height: 100px; background: rgba(255,255,255,0.05); border-radius: 8px; border: 1px dashed rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; color: var(--text3); font-size: 12px;">Niciun banner setat</div>
+            {% endif %}
+            <div style="flex: 1;">
+              <input type="file" name="banner" accept="image/png, image/jpeg, image/jpg, image/gif" class="premium-input">
+              <span style="display: block; font-size: 11px; color: var(--text3); margin-top: 8px;">Recomandat: 1200x400px. Suportă și GIF-uri animate!</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. SOCIAL MEDIA -->
+      <div class="premium-section">
+        <div class="section-header">
+          <div class="section-icon" style="background: rgba(88, 101, 242, 0.1); border-color: rgba(88, 101, 242, 0.3); color: #5865F2;"><i class="fa-solid fa-globe"></i></div>
+          <h2 class="section-title">Rețele Sociale</h2>
+        </div>
+        
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+          <div>
+            <label class="premium-label"><i class="fa-brands fa-discord" style="color: #5865F2;"></i> Discord</label>
+            <input type="text" name="discord" class="premium-input" value="{{ org.social_discord or '' }}" placeholder="Username sau link server">
+          </div>
+          
+          <div>
+            <label class="premium-label"><i class="fa-brands fa-instagram" style="color: #E1306C;"></i> Instagram</label>
+            <input type="text" name="instagram" class="premium-input" value="{{ org.social_instagram or '' }}" placeholder="@username">
+          </div>
+          
+          <div>
+            <label class="premium-label"><i class="fa-brands fa-youtube" style="color: #FF0000;"></i> YouTube</label>
+            <input type="url" name="youtube" class="premium-input" value="{{ org.social_youtube or '' }}" placeholder="Link canal">
+          </div>
+          
+          <div>
+            <label class="premium-label"><i class="fa-brands fa-tiktok" style="color: #FFF;"></i> TikTok</label>
+            <input type="text" name="tiktok" class="premium-input" value="{{ org.social_tiktok or '' }}" placeholder="@username">
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 15px; margin-top: 40px;">
+        <a href="{{ url_for('teams.org_detail', id=org.id) }}" class="btn-ghost-premium" style="flex: 1;">Anulează</a>
+        <button type="submit" class="submit-btn" style="flex: 2;"><i class="fa-solid fa-save"></i> Salvează Modificările</button>
+      </div>
+
+    </form>
+  </div>
+</div>
+{% endblock %}

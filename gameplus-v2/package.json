@@ -1,0 +1,13 @@
+{
+  "name": "gameplus-tests",
+  "version": "1.0.0",
+  "description": "Frontend testing for GamePlus",
+  "scripts": {
+    "test:e2e": "playwright test",
+    "test:a11y": "axe ."
+  },
+  "devDependencies": {
+    "@axe-core/cli": "^4.10.0",
+    "@playwright/test": "^1.49.0"
+  }
+}

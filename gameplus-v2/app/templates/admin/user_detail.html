@@ -1,0 +1,214 @@
+{% extends 'admin/layout.html' %}
+{% block admin_content %}
+<div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 2rem;">
+  <div>
+    <h1 style="font-size: 32px; font-weight: 900; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 1px; color: white; display: flex; align-items: center; gap: 12px;">
+      <i class="fa-solid fa-user-gear" style="color: var(--cyan);"></i> Detaliu Utilizator
+    </h1>
+    <p style="color: var(--text3); font-size: 14px; margin: 0;">Profil complet și acțiuni de moderare.</p>
+  </div>
+  <a href="{{ url_for('admin.list_users') }}" class="btn-ghost-premium" style="padding: 10px 18px; font-size: 13px; border-radius: 10px;">
+    <i class="fa-solid fa-arrow-left"></i> Înapoi la listă
+  </a>
+</div>
+
+<!-- Header user -->
+<div class="admin-card" style="margin-bottom: 20px;">
+  <div style="display: flex; align-items: center; gap: 20px;">
+    {% if user.avatar_file and user.avatar_file != 'default_user.png' %}
+      <img src="{{ url_for('static', filename='profile_pics/' + user.avatar_file) }}" style="width: 80px; height: 80px; border-radius: 16px; object-fit: cover; border: 2px solid rgba(0,229,255,0.3);">
+    {% else %}
+      <div style="width: 80px; height: 80px; background: rgba(0,0,0,0.5); border: 2px solid rgba(0,229,255,0.3); border-radius: 16px; display: grid; place-items: center; font-weight: 900; font-size: 32px; color: var(--cyan);">{{ user.username[0].upper() }}</div>
+    {% endif %}
+    <div style="flex: 1;">
+      <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 6px;">
+        <h2 style="font-size: 26px; font-weight: 900; color: white; margin: 0;">{{ user.username }}</h2>
+        {% if user.is_admin %}<span class="admin-badge" style="background: rgba(0,229,255,0.15); color: var(--cyan); border-color: rgba(0,229,255,0.3);">ADMIN</span>{% endif %}
+        {% if user.is_banned %}<span class="admin-badge" style="background: rgba(239,68,68,0.15); color: #f87171; border-color: rgba(239,68,68,0.3);">BANAT</span>{% endif %}
+      </div>
+      <p style="color: var(--text3); font-size: 14px; margin: 0 0 4px;"><i class="fa-solid fa-envelope" style="width: 18px;"></i> {{ user.email }}</p>
+      <p style="color: var(--text3); font-size: 13px; margin: 0;">
+        <i class="fa-solid fa-calendar" style="width: 18px;"></i> Înregistrat: {{ user.created_at.strftime('%d %b %Y') if user.created_at else '—' }}
+        &nbsp;·&nbsp; ID: {{ user.id }}
+        {% if user.discord_id %}&nbsp;·&nbsp; <i class="fa-brands fa-discord"></i> Discord conectat{% endif %}
+      </p>
+    </div>
+    <a href="{{ url_for('main.profile', username=user.username) }}" target="_blank" class="btn-ghost-premium" style="padding: 10px 18px; font-size: 13px; border-radius: 10px;">
+      <i class="fa-solid fa-external-link"></i> Profil public
+    </a>
+  </div>
+</div>
+
+<!-- Statistici rapide -->
+<div style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; margin-bottom: 20px;">
+  <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 16px; text-align: center;">
+    <div style="font-size: 24px; font-weight: 900; color: white;">{{ user.level }}</div>
+    <div style="font-size: 11px; color: var(--text3); text-transform: uppercase; margin-top: 4px; font-weight: 700;">Nivel</div>
+  </div>
+  <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 16px; text-align: center;">
+    <div style="font-size: 24px; font-weight: 900; color: #fbbf24;">{{ user.coins }}</div>
+    <div style="font-size: 11px; color: var(--text3); text-transform: uppercase; margin-top: 4px; font-weight: 700;">GP</div>
+  </div>
+  <div style="background: rgba(0,255,102,0.06); border: 1px solid rgba(0,255,102,0.2); border-radius: 14px; padding: 16px; text-align: center;">
+    <div style="font-size: 24px; font-weight: 900; color: #00ff66;">{{ user.wins }}</div>
+    <div style="font-size: 11px; color: var(--text3); text-transform: uppercase; margin-top: 4px; font-weight: 700;">Victorii</div>
+  </div>
+  <div style="background: rgba(239,70,85,0.06); border: 1px solid rgba(239,70,85,0.2); border-radius: 14px; padding: 16px; text-align: center;">
+    <div style="font-size: 24px; font-weight: 900; color: #f87171;">{{ user.losses }}</div>
+    <div style="font-size: 11px; color: var(--text3); text-transform: uppercase; margin-top: 4px; font-weight: 700;">Înfrângeri</div>
+  </div>
+  <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 16px; text-align: center;">
+    <div style="font-size: 24px; font-weight: 900; color: white;">{{ win_rate }}%</div>
+    <div style="font-size: 11px; color: var(--text3); text-transform: uppercase; margin-top: 4px; font-weight: 700;">Win Rate</div>
+  </div>
+  <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 16px; text-align: center;">
+    <div style="font-size: 24px; font-weight: 900; color: var(--cyan);">{{ user.elo_rating }}</div>
+    <div style="font-size: 11px; color: var(--text3); text-transform: uppercase; margin-top: 4px; font-weight: 700;">ELO</div>
+  </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+  <!-- ACȚIUNI DE MODERARE -->
+  <div class="admin-card">
+    <h3 style="font-size: 14px; font-weight: 800; color: white; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 16px;">
+      <i class="fa-solid fa-gavel" style="color: var(--cyan);"></i> Acțiuni Moderare
+    </h3>
+
+    {% if user.id == current_user.id %}
+    <p style="color: var(--text3); font-size: 13px; padding: 20px; text-align: center; background: rgba(255,255,255,0.03); border-radius: 10px;">
+      <i class="fa-solid fa-circle-info"></i> Acesta ești tu. Nu îți poți modifica propriul cont.
+    </p>
+    {% else %}
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      <!-- Ban / Deban -->
+      <form method="POST" action="{{ url_for('admin.toggle_ban', uid=user.id) }}" style="margin: 0;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="return_to" value="detail">
+        <button type="submit" {% if user.is_admin %}disabled{% endif %}
+                onclick="return confirm('Sigur {{ 'debanezi' if user.is_banned else 'banezi' }} acest utilizator?');"
+                style="width: 100%; padding: 12px; border-radius: 10px; font-weight: 800; font-size: 13px; cursor: {% if user.is_admin %}not-allowed{% else %}pointer{% endif %}; border: 1px solid {% if user.is_banned %}rgba(0,255,102,0.3){% else %}rgba(239,68,68,0.3){% endif %}; background: {% if user.is_banned %}rgba(0,255,102,0.1){% else %}rgba(239,68,68,0.1){% endif %}; color: {% if user.is_banned %}#00ff66{% else %}#f87171{% endif %}; opacity: {% if user.is_admin %}0.4{% else %}1{% endif %};">
+          <i class="fa-solid fa-{% if user.is_banned %}unlock{% else %}ban{% endif %}"></i>
+          {{ 'Debanează utilizatorul' if user.is_banned else 'Banează utilizatorul' }}
+        </button>
+        {% if user.is_admin %}<small style="color: var(--text3); font-size: 11px; display: block; margin-top: 4px;">Nu poți bana un admin.</small>{% endif %}
+      </form>
+
+      <!-- Toggle admin -->
+      <form method="POST" action="{{ url_for('admin.toggle_admin', uid=user.id) }}" style="margin: 0;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="return_to" value="detail">
+        <button type="submit" onclick="return confirm('Sigur schimbi drepturile de admin?');"
+                style="width: 100%; padding: 12px; border-radius: 10px; font-weight: 800; font-size: 13px; cursor: pointer; border: 1px solid rgba(0,229,255,0.3); background: rgba(0,229,255,0.1); color: var(--cyan);">
+          <i class="fa-solid fa-user-shield"></i>
+          {{ 'Revocă admin' if user.is_admin else 'Promovează la admin' }}
+        </button>
+      </form>
+
+      <!-- Manage GP -->
+      <form method="POST" action="{{ url_for('admin.manage_gp', uid=user.id) }}" style="margin: 0; display: flex; gap: 8px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="return_to" value="detail">
+        <input type="number" name="amount" placeholder="ex: 100 sau -50" style="flex: 1; padding: 11px 14px; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1); color: white; border-radius: 10px; font-size: 14px;">
+        <button type="submit" style="padding: 11px 18px; border-radius: 10px; font-weight: 800; font-size: 13px; cursor: pointer; border: none; background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #1a1a1a; white-space: nowrap;">
+          <i class="fa-solid fa-coins"></i> Ajustează GP
+        </button>
+      </form>
+
+      <!-- Change password -->
+      <form method="POST" action="{{ url_for('admin.change_password', uid=user.id) }}" style="margin: 0; display: flex; gap: 8px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="return_to" value="detail">
+        <input type="password" name="new_password" placeholder="Parolă nouă (min. 6)" style="flex: 1; padding: 11px 14px; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1); color: white; border-radius: 10px; font-size: 14px;">
+        <button type="submit" onclick="return confirm('Sigur schimbi parola acestui utilizator?');" style="padding: 11px 18px; border-radius: 10px; font-weight: 800; font-size: 13px; cursor: pointer; border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.05); color: white; white-space: nowrap;">
+          <i class="fa-solid fa-key"></i> Schimbă
+        </button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- ISTORIC MODERARE -->
+  <div class="admin-card">
+    <h3 style="font-size: 14px; font-weight: 800; color: white; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 16px;">
+      <i class="fa-solid fa-clock-rotate-left" style="color: var(--cyan);"></i> Istoric Moderare
+    </h3>
+    {% if moderation_history %}
+    <div style="display: flex; flex-direction: column; gap: 10px; max-height: 320px; overflow-y: auto;">
+      {% for log in moderation_history %}
+      <div style="padding: 10px 12px; background: rgba(255,255,255,0.03); border-radius: 8px; border-left: 3px solid var(--cyan);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;">
+          <span style="font-size: 11px; font-weight: 800; color: var(--cyan); text-transform: uppercase;">{{ log.action }}</span>
+          <span style="font-size: 11px; color: var(--text3);">{{ log.time_ago() }}</span>
+        </div>
+        <div style="font-size: 13px; color: var(--text2);">{{ log.details }}</div>
+        {% if log.admin %}<div style="font-size: 11px; color: var(--text3); margin-top: 2px;">de {{ log.admin.username }}</div>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p style="color: var(--text3); font-size: 13px; padding: 20px; text-align: center;">Nicio acțiune de moderare înregistrată pentru acest user.</p>
+    {% endif %}
+  </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+  <!-- ECHIPE -->
+  <div class="admin-card">
+    <h3 style="font-size: 14px; font-weight: 800; color: white; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 16px;">
+      <i class="fa-solid fa-shield-halved" style="color: var(--cyan);"></i> Echipe ({{ teams|length }})
+    </h3>
+    {% if teams %}
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+      {% for team in teams %}
+      <a href="{{ url_for('teams.detail', id=team.id) }}" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: rgba(255,255,255,0.03); border-radius: 10px; text-decoration: none;">
+        {% if team.logo_file and team.logo_file != 'default_team.png' %}
+          <img src="{{ url_for('static', filename='team_pics/' + team.logo_file) }}" style="width: 36px; height: 36px; border-radius: 8px; object-fit: cover;">
+        {% else %}
+          <div style="width: 36px; height: 36px; background: rgba(0,0,0,0.5); border-radius: 8px; display: grid; place-items: center; font-weight: 900; color: var(--cyan);">{{ team.tag[0] if team.tag else team.name[0] }}</div>
+        {% endif %}
+        <div>
+          <div style="color: white; font-weight: 700; font-size: 14px;">{{ team.name }}</div>
+          <div style="color: var(--text3); font-size: 12px;">{{ games.get(team.game, {}).get('name', team.game) }}</div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p style="color: var(--text3); font-size: 13px; padding: 20px; text-align: center;">Nu face parte din nicio echipă.</p>
+    {% endif %}
+  </div>
+
+  <!-- TURNEE + RAPOARTE -->
+  <div class="admin-card">
+    <h3 style="font-size: 14px; font-weight: 800; color: white; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 16px;">
+      <i class="fa-solid fa-trophy" style="color: var(--cyan);"></i> Turnee ({{ tournaments|length }})
+    </h3>
+    {% if tournaments %}
+    <div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; max-height: 160px; overflow-y: auto;">
+      {% for t in tournaments[:8] %}
+      <a href="{{ url_for('tournaments.detail', tid=t.id) }}" style="display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: rgba(255,255,255,0.03); border-radius: 8px; text-decoration: none;">
+        <span style="color: white; font-size: 13px; font-weight: 600;">{{ t.name }}</span>
+        <span style="color: var(--text3); font-size: 11px;">{{ games.get(t.game, {}).get('name', t.game) }}</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p style="color: var(--text3); font-size: 13px; padding: 12px; text-align: center;">Niciun turneu.</p>
+    {% endif %}
+
+    {% if reports_made %}
+    <h4 style="font-size: 12px; font-weight: 800; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; margin: 16px 0 8px; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 16px;">
+      <i class="fa-solid fa-flag"></i> Rapoarte făcute ({{ reports_made|length }})
+    </h4>
+    <div style="display: flex; flex-direction: column; gap: 6px;">
+      {% for r in reports_made[:5] %}
+      <div style="padding: 8px 12px; background: rgba(255,255,255,0.03); border-radius: 8px; font-size: 12px;">
+        <span style="color: var(--text2);">{{ r.reason }}</span>
+        <span style="color: var(--text3); float: right;">{{ r.status }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

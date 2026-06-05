@@ -1,0 +1,95 @@
+{% extends 'admin/layout.html' %}
+{% block title %}Editează {{ filename }} - Admin{% endblock %}
+
+{% block admin_content %}
+<div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 2rem;">
+  <div>
+    <div style="margin-bottom: 10px;">
+      <a href="{{ url_for('admin.list_pages') }}" style="color: var(--text3); text-decoration: none; font-size: 13px; display: flex; align-items: center; gap: 5px; transition: color 0.2s;" onmouseover="this.style.color='white'" onmouseout="this.style.color='var(--text3)'">
+        <i class="fa-solid fa-arrow-left"></i> Înapoi la listă
+      </a>
+    </div>
+    <h1 style="font-size: 28px; font-weight: 900; margin-bottom: 5px; color: white; display: flex; align-items: center; gap: 10px;">
+      <i class="fa-solid fa-code" style="color: var(--cyan);"></i> Editor Cod: {{ filename }}
+    </h1>
+    <p style="color: var(--text3); font-size: 14px;">Atenție! Faci modificări direct în codul sursă (HTML/Jinja2). La salvare se va crea automat o copie de siguranță (.bak).</p>
+  </div>
+</div>
+
+<div style="background: rgba(10, 10, 20, 0.6); border: 1px solid rgba(0, 229, 255, 0.2); border-radius: 16px; padding: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.5), inset 0 0 20px rgba(0, 229, 255, 0.05); backdrop-filter: blur(10px);">
+  <form method="POST" id="codeForm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    
+    <div style="margin-bottom: 20px; border-radius: 8px; overflow: hidden; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 5px 20px rgba(0,0,0,0.5);">
+      <!-- The textarea is replaced by CodeMirror -->
+      <textarea id="codeEditor" name="content">{{ content }}</textarea>
+    </div>
+    
+    <div style="display: flex; gap: 15px; align-items: center;">
+      <button type="submit" class="btn btn-primary" style="box-shadow: 0 0 15px rgba(0,229,255,0.3); display: flex; align-items: center; gap: 8px; padding: 12px 24px; font-size: 15px;">
+        <i class="fa-solid fa-floppy-disk"></i> Salvează Modificările
+      </button>
+      <a href="{{ url_for('admin.list_pages') }}" class="btn btn-ghost" style="border: 1px solid rgba(255,255,255,0.1);">
+        Anulează
+      </a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<!-- CodeMirror CSS -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/theme/dracula.min.css">
+<style>
+  /* Customizing CodeMirror to fit the premium aesthetic */
+  .CodeMirror {
+    height: 600px;
+    font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+    font-size: 14px;
+    line-height: 1.6;
+    background: #0a0a10 !important;
+  }
+  .CodeMirror-gutters {
+    background: #050508 !important;
+    border-right: 1px solid rgba(255,255,255,0.05) !important;
+  }
+  .CodeMirror-linenumber {
+    color: rgba(255,255,255,0.3) !important;
+  }
+  .CodeMirror-cursor {
+    border-left: 2px solid var(--cyan) !important;
+  }
+  .cm-s-dracula span.cm-string { color: #00ff66 !important; }
+  .cm-s-dracula span.cm-tag { color: #ff0055 !important; }
+  .cm-s-dracula span.cm-attribute { color: #00e5ff !important; }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<!-- CodeMirror JS -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/xml/xml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/javascript/javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/css/css.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/htmlmixed/htmlmixed.min.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    var editor = CodeMirror.fromTextArea(document.getElementById("codeEditor"), {
+      mode: "htmlmixed",
+      theme: "dracula",
+      lineNumbers: true,
+      autoCloseTags: true,
+      matchBrackets: true,
+      indentUnit: 2,
+      tabSize: 2,
+      lineWrapping: true
+    });
+    
+    // Asigură-te că valoarea din editor este pusă în textarea înainte de trimiterea formularului
+    document.getElementById('codeForm').addEventListener('submit', function() {
+      editor.save();
+    });
+  });
+</script>
+{% endblock %}

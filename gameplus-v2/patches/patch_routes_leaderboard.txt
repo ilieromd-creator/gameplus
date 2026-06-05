@@ -1,0 +1,29 @@
+Exemplu modificare pentru `app/main/routes.py` — aplicare cache pe endpoint leaderboard
+
+Importă instanța cache (potrivește calea în funcție de proiect):
+
+```py
+from app import cache
+
+@bp.route('/leaderboard/users')
+@cache.cached(timeout=300, query_string=True)
+def leaderboard_users():
+    # logica existentă
+    return render_template('leaderboard_users_fragment.html', users=users_with_stats)
+```
+
+Alternativ, memoize pentru funcția care calculează datele:
+
+```py
+@cache.memoize(timeout=300)
+def compute_users_stats(game_id, filters):
+    # expensive DB aggregation
+    return result
+
+# then in route:
+users_with_stats = compute_users_stats(game_id, filter_args)
+```
+
+Observații:
+- `query_string=True` asigură cache separat pentru parametrii GET (ex.: `?page=2&game=xyz`).
+- Alege timeout rezonabil (ex.: 300s = 5 minute) în funcție de frecvența actualizărilor.

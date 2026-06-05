@@ -1,0 +1,31 @@
+Snippet pentru `app/__init__.py` (inițializare Flask-Caching)
+
+Adaugă la începutul modulului (sau în modulul în care definești `create_app`):
+
+```py
+from flask_caching import Cache
+import os
+
+cache = Cache()
+
+def create_app(config_object=None):
+    app = Flask(__name__)
+    # Config cache (folosește Redis dacă este disponibil)
+    cache_config = {
+        'CACHE_TYPE': os.getenv('CACHE_TYPE', 'redis'),
+        'CACHE_REDIS_URL': os.getenv('REDIS_URL', 'redis://localhost:6379/0'),
+        'CACHE_DEFAULT_TIMEOUT': int(os.getenv('CACHE_DEFAULT_TIMEOUT', 300)),
+    }
+    app.config.update(cache_config)
+    cache.init_app(app)
+
+    # restul inițializării: blueprints, db.init_app, migrate.init_app etc.
+    return app
+```
+
+Importă `cache` acolo unde ai nevoie de el:
+
+```py
+# in app/main/routes.py
+from app import cache
+```

@@ -1,0 +1,17 @@
+Patch sugerat pentru `run.py` (sau fișierul care pornește serverul)
+
+Plasează imediat înainte de pornirea efectivă a serverului (în `if __name__ == '__main__':` sau înainte de `app.run()`):
+
+```py
+# Importăm helperul de verificare migrații
+try:
+    from helpers.db_migration_check import main as check_migrations
+    check_migrations()
+except Exception as e:
+    # Opțional: logare și continuare (în prod poate doriți exit(1))
+    import logging
+    logging.exception('Migration check failed; aborting startup: %s', e)
+    raise
+```
+
+Explicație: scriptul verifică dacă tabela alembic_version există și dacă versiunea DB este la head; în caz contrar oprește cu cod de eroare.

@@ -1,0 +1,101 @@
+{% extends 'admin/layout.html' %}
+
+{% block title %}Gestionare Echipe - Admin{% endblock %}
+
+{% block admin_content %}
+
+<!-- PAGE HEADER -->
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px;">
+  <div>
+    <h2 style="font-size: 26px; font-weight: 900; color: white; margin: 0 0 6px 0; display: flex; align-items: center; gap: 12px; text-transform: uppercase; letter-spacing: 1px;">
+      <i class="fa-solid fa-shield-halved" style="color: var(--cyan);"></i>
+      Gestionare Echipe
+      <span style="background: rgba(0,229,255,0.15); color: var(--cyan); border: 1px solid rgba(0,229,255,0.3); font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 20px; letter-spacing: 0;">
+        {{ teams|length }}
+      </span>
+    </h2>
+    <p style="color: var(--text3); font-size: 13px; margin: 0;">Administrează toate echipele înregistrate pe platformă.</p>
+  </div>
+  <a href="{{ url_for('admin.admin_create_team') }}"
+     style="display: inline-flex; align-items: center; gap: 10px; background: linear-gradient(135deg, var(--cyan), #0077ff); color: #0a0a14; font-weight: 800; font-size: 14px; padding: 12px 24px; border-radius: 10px; text-decoration: none; text-transform: uppercase; letter-spacing: 0.5px; box-shadow: 0 0 25px rgba(0,229,255,0.4); transition: transform 0.2s, box-shadow 0.2s;"
+     onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 0 40px rgba(0,229,255,0.6)';"
+     onmouseout="this.style.transform='none';this.style.boxShadow='0 0 25px rgba(0,229,255,0.4)';">
+    <i class="fa-solid fa-plus"></i> Echipă Nouă
+  </a>
+</div>
+
+<!-- TEAMS TABLE -->
+<div class="admin-card">
+  <div class="admin-table-wrap">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>Logo</th>
+          <th>Nume</th>
+          <th>Tag</th>
+          <th>Joc</th>
+          <th>Proprietar</th>
+          <th>Verificată</th>
+          <th>Acţiuni</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for team in teams %}
+        <tr>
+          <td style="width: 60px;">
+            {% if team.logo_file and team.logo_file != 'default_team.png' %}
+              <img src="{{ url_for('static', filename='team_pics/' ~ team.logo_file) }}"
+                   alt="logo"
+                   style="width: 48px; height: 48px; object-fit: cover; border-radius: 8px;"
+                   onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+              <div style="display:none; width:48px; height:48px; border-radius:8px; background:rgba(0,229,255,0.1); border:1px solid rgba(0,229,255,0.2); align-items:center; justify-content:center;">
+                <i class="fa-solid fa-shield-halved" style="color:var(--cyan); font-size:18px;"></i>
+              </div>
+            {% else %}
+              <div style="width:48px; height:48px; border-radius:8px; background:rgba(0,229,255,0.1); border:1px solid rgba(0,229,255,0.2); display:flex; align-items:center; justify-content:center;">
+                <i class="fa-solid fa-shield-halved" style="color:var(--cyan); font-size:18px;"></i>
+              </div>
+            {% endif %}
+          </td>
+          <td>{{ team.name }}</td>
+          <td>{{ team.tag }}</td>
+          <td>{{ team.game }}</td>
+          <td>{{ team.owner.username if team.owner else '—' }}</td>
+          <td>
+            {% if team.is_verified %}
+              <span class="admin-badge success">Verificată</span>
+            {% else %}
+              <span class="admin-badge warning">Neverificată</span>
+            {% endif %}
+          </td>
+          <td>
+            <a href="{{ url_for('admin.admin_edit_team', tid=team.id) }}" class="admin-nav-link" style="padding: 8px;">
+              <i class="fa-solid fa-pen"></i>
+            </a>
+            <form action="{{ url_for('admin.toggle_verify_team', tid=team.id) }}" method="post" style="display:inline;">
+              <button type="submit" class="admin-nav-link" style="background:none; border:none; padding:8px; cursor:pointer;">
+                <i class="fa-solid fa-{{ 'check' if team.is_verified else 'check-circle' }}"></i>
+              </button>
+            </form>
+            <form action="{{ url_for('admin.admin_delete_team', tid=team.id) }}" method="post" style="display:inline;"
+                  onsubmit="return confirm('Ești sigur că vrei să ștergi echipa {{ team.name }}?');">
+              <button type="submit" class="admin-nav-link" style="background:none; border:none; padding:8px; cursor:pointer; color:#f87171;">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" style="text-align:center; padding:40px; color: var(--text3);">
+            <i class="fa-solid fa-shield-halved" style="font-size: 32px; display: block; margin-bottom: 12px; opacity: 0.3;"></i>
+            Nicio echipă găsită.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

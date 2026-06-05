@@ -1,0 +1,305 @@
+*** Begin Patch
+*** Add File: helpers/db_migration_check.py
++"""Helper: Check Alembic DB revision vs head
++
++Place this file in your Flask project (adjust imports) and run it before starting the server in CI.
++
++Usage:
++  - Set `APP_IMPORT` to the module that exposes `create_app`.
++  - Or run from app root and adjust import lines below.
++
++This script tries to read the current DB revision and the Alembic head and fails with non-zero exit code if they differ.
++"""
++import os
++import sys
++from sqlalchemy import create_engine, text
++from alembic.config import Config
++from alembic.script import ScriptDirectory
++from alembic.runtime.environment import EnvironmentContext
++
++# CONFIGURATION: update these values for your project
++APP_IMPORT = os.environ.get('APP_IMPORT')  # e.g. "app:create_app"
++DATABASE_URL = os.environ.get('DATABASE_URL')  # fallback to read from config
++ALEMBIC_INI = os.environ.get('ALEMBIC_INI', 'alembic.ini')
++
++
++def get_db_url_from_app():
++    if not APP_IMPORT:
++        return None
++    module_name, factory = APP_IMPORT.split(':')
++    mod = __import__(module_name, fromlist=[factory])
++    create_app = getattr(mod, factory)
++    app = create_app()
++    return app.config.get('SQLALCHEMY_DATABASE_URI')
++
++
++def main():
++    db_url = DATABASE_URL or get_db_url_from_app()
++    if not db_url:
++        print('ERROR: set DATABASE_URL or APP_IMPORT to detect DB URL')
++        sys.exit(2)
++
++    engine = create_engine(db_url)
++
++    alembic_cfg = Config(ALEMBIC_INI)
++    script = ScriptDirectory.from_config(alembic_cfg)
++
++    def _get_current_rev(connection):
++        ctx = EnvironmentContext(alembic_cfg, script)
++        with ctx._ensure_version_table(connection):
++            result = connection.execute(text("SELECT version_num FROM alembic_version"))
++            row = result.fetchone()
++            return row[0] if row else None
++
++    with engine.connect() as conn:
++        try:
++            current = _get_current_rev(conn)
++        except Exception as e:
++            print('Could not read alembic_version table:', e)
++            sys.exit(3)
++
++    heads = ','.join(script.get_heads())
++
++    print('DB current revision:', current)
++    print('Alembic head(s):', heads)
++
++    if current not in script.get_heads():
++        print('MIGRATION MISMATCH: DB is not at alembic head.')
++        sys.exit(1)
++
++    print('OK: DB is at alembic head')
++
++
++if __name__ == '__main__':
++    main()
++
+*** Add File: snippets/sdk-guard.js
++// Safe loader snippet for external SDKs (OneSignal example)
++// Usage (Jinja2):
++// {% if ONESIGNAL_APP_ID %}
++// <script src="/snippets/sdk-guard.js" data-appid="{{ ONESIGNAL_APP_ID }}" defer></script>
++// {% endif %}
++
++(function loadOneSignalSafely(){
++  try{
++    var appId = document.currentScript && document.currentScript.getAttribute('data-appid');
++    if(!appId) return;
++    var s = document.createElement('script');
++    s.src = 'https://cdn.onesignal.com/sdks/OneSignalSDK.js';
++    s.async = true; s.defer = true;
++    s.onload = function(){
++      try{
++        window.OneSignal = window.OneSignal || [];
++        OneSignal.push(function(){
++          OneSignal.init({ appId: appId });
++        });
++      } catch(e){ console.error('OneSignal init failed', e); }
++    };
++    s.onerror = function(e){ console.error('Failed to load OneSignal SDK', e); };
++    document.head.appendChild(s);
++  }catch(e){ console.error('SDK loader failed', e); }
++})();
++
+*** Add File: dev-setup.md
++Dev setup (Windows)
++
++1. Python environment
++
++- Install Python 3.10+ and add to PATH.
++- Create venv:
++
++```powershell
++python -m venv .venv
++.\.venv\Scripts\Activate.ps1
++pip install --upgrade pip
++pip install -r requirements.txt
++```
++
++2. Playwright (E2E)
++
++```powershell
++pip install playwright
++playwright install
++```
++
++If using Node-based Playwright tests:
++
++```powershell
++npm install
++npx playwright install
++```
++
++3. Node / Frontend
++
++- Install Node 16+ if your project uses NPM for JS tooling.
++- Run `npm install` in the repo root if `package.json` exists.
++
++4. Database & migrations
++
++- Ensure environment variables are set (`FLASK_APP`, `FLASK_ENV`, `DATABASE_URL` as needed).
++- Apply migrations:
++
++```powershell
++flask db upgrade
++# or, if you have init_db.py helper
++python init_db.py
++```
++
++5. Running tests
++
++```powershell
++pytest -q
++# Playwright E2E
++npx playwright test
++```
++
++6. Common troubleshooting
++
++- "No such table" → run `flask db upgrade` before starting the server.
++- Missing Node/Playwright → install Node & run `npx playwright install`.
++- Encoding errors in tests → ensure test files are UTF-8.
++
++7. Useful helpers
++
++- Add `init_db.py` or `helpers/db_migration_check.py` (provided) to automate checks in CI.
++- Add `dev-setup.md` entry to repository root so other devs follow the same steps.
++
+*** Add File: patches/README_APPLY_PATCHES.md
++Cum aplici patch-urile în repo Flask
++
++1) Copiază fișierele din acest folder (`patches/`) în rădăcina repo-ului Flask (ex.: C:\path\to\gameplus-v2\patches\).
++
++2) Urmează instrucțiunile din fiecare fișier pentru a le integra:
++   - `patch_run_py.txt` -> modificări sugerate pentru `run.py` sau fișierul care pornește aplicația.
++   - `patch_app_init_py.txt` -> snippet pentru `app/__init__.py` sau funcția `create_app` (inițializare `Flask-Caching`).
++   - `patch_routes_leaderboard.txt` -> exemplu de aplicare `@cache.cached` pe endpoint-ul leaderboard.
++   - `requirements_add.txt` -> adaugă liniile în `requirements.txt`.
++   - `commands.ps1` -> comenzi copy-paste pentru PowerShell (instalare deps, pornire Redis cu Docker, rulare check migrații).
++
++3) Pas recomandat înainte de pornire:
++   - Rulează `python helpers\db_migration_check.py` pentru a verifica dacă DB este la head alembic.
++   - Pornește Redis sau setează `REDIS_URL` dacă folosești alt serviciu.
++
++4) După ce aplici patch-urile, pornește serverul și verifică endpoint-urile leaderboard pentru cache.
++
++Dacă vrei, îmi dai calea exactă la repo Flask și le aplic eu direct.
++
+*** Add File: patches/patch_run_py.txt
++Patch sugerat pentru `run.py` (sau fișierul care pornește serverul)
++
++Plasează imediat înainte de pornirea efectivă a serverului (în `if __name__ == '__main__':` sau înainte de `app.run()`):
++
++```py
++# Importăm helperul de verificare migrații
++try:
++    from helpers.db_migration_check import main as check_migrations
++    check_migrations()
++except Exception as e:
++    # Opțional: logare și continuare (în prod poate doriți exit(1))
++    import logging
++    logging.exception('Migration check failed; aborting startup: %s', e)
++    raise
++```
++
++Explicație: scriptul verifică dacă tabela alembic_version există și dacă versiunea DB este la head; în caz contrar oprește cu cod de eroare.
++
+*** Add File: patches/patch_app_init_py.txt
++Snippet pentru `app/__init__.py` (inițializare Flask-Caching)
++
++Adaugă la începutul modulului (sau în modulul în care definești `create_app`):
++
++```py
++from flask_caching import Cache
++import os
++
++cache = Cache()
++
++def create_app(config_object=None):
++    app = Flask(__name__)
++    # Config cache (folosește Redis dacă este disponibil)
++    cache_config = {
++        'CACHE_TYPE': os.getenv('CACHE_TYPE', 'redis'),
++        'CACHE_REDIS_URL': os.getenv('REDIS_URL', 'redis://localhost:6379/0'),
++        'CACHE_DEFAULT_TIMEOUT': int(os.getenv('CACHE_DEFAULT_TIMEOUT', 300)),
++    }
++    app.config.update(cache_config)
++    cache.init_app(app)
++
++    # restul inițializării: blueprints, db.init_app, migrate.init_app etc.
++    return app
++```
++
++Importă `cache` acolo unde ai nevoie de el:
++
++```py
++# in app/main/routes.py
++from app import cache
++```
++
+*** Add File: patches/patch_routes_leaderboard.txt
++Exemplu modificare pentru `app/main/routes.py` — aplicare cache pe endpoint leaderboard
++
++Importă instanța cache (potrivește calea în funcție de proiect):
++
++```py
++from app import cache
++
++@bp.route('/leaderboard/users')
++@cache.cached(timeout=300, query_string=True)
++def leaderboard_users():
++    # logica existentă
++    return render_template('leaderboard_users_fragment.html', users=users_with_stats)
++```
++
++Alternativ, memoize pentru funcția care calculează datele:
++
++```py
++@cache.memoize(timeout=300)
++def compute_users_stats(game_id, filters):
++    # expensive DB aggregation
++    return result
++
++# then in route:
++users_with_stats = compute_users_stats(game_id, filter_args)
++```
++
++Observații:
++- `query_string=True` asigură cache separat pentru parametrii GET (ex.: `?page=2&game=xyz`).
++- Alege timeout rezonabil (ex.: 300s = 5 minute) în funcție de frecvența actualizărilor.
++
+*** Add File: patches/requirements_add.txt
++Adaugă în `requirements.txt` (sau instalează cu pip):
++
++Flask-Caching>=2.0
++redis>=4.0
++
++Opțional pentru CI/Dev:
++alembic
++playwright
++pytest
++
+*** Add File: patches/commands.ps1
++# PowerShell helper commands
++
++# Create and activate venv
++python -m venv .venv
++.\.venv\Scripts\Activate.ps1
++pip install --upgrade pip
++pip install -r requirements.txt
++pip install Flask-Caching redis
++
++# Run Redis via Docker (Windows)
++docker run -p 6379:6379 -d redis:7
++
++# Run migration check
++python helpers\db_migration_check.py
++
++# Start Flask (example)
++set FLASK_APP=run.py
++flask run
++
++# Notes: if flask run fails because of migrations mismatch, run:
++# flask db upgrade
++# or inspect helpers/db_migration_check.py output
++
+*** End Patch

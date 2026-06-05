@@ -1,0 +1,854 @@
+{% extends 'base.html' %}
+{% block title %}Bracket - {{ tournament.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ── BRACKET PAGE ─────────────────────────────────────── */
+.bracket-page { padding: 32px 0 80px; }
+.bracket-header {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 16px; margin-bottom: 36px;
+}
+.bracket-header h1 { font-size: clamp(20px,3vw,32px); font-weight: 800; }
+.back-link {
+  display: inline-flex; align-items: center; gap: 8px;
+  color: var(--text3); font-size: 14px; text-decoration: none;
+  transition: color .2s;
+}
+.back-link:hover { color: var(--cyan); }
+
+.bracket-outer {
+  overflow: hidden;
+  padding: 0;
+  background-color: var(--bg2);
+  background-image: 
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 50px 50px;
+  background-position: center center;
+  border: 1px solid rgba(0, 229, 255, 0.1);
+  border-radius: 12px;
+  position: relative;
+  height: 650px;
+  cursor: grab;
+  user-select: none;
+  box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.8), 0 0 30px rgba(0,0,0,0.5);
+}
+.bracket-outer:active {
+  cursor: grabbing;
+}
+.bracket-canvas {
+  display: flex; align-items: stretch;
+  gap: 0; min-width: max-content;
+  padding: 60px 80px;
+  position: relative;
+  transform-origin: 0 0;
+}
+
+/* ── ROUND COLUMN ─────────────────────────────────────── */
+.b-round {
+  display: flex; flex-direction: column;
+  align-items: center; min-width: 220px;
+}
+.b-round-label {
+  font-size: 11px; font-weight: 700; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--text3);
+  margin-bottom: 20px; text-align: center;
+}
+.b-round-label.is-final { color: var(--orange); }
+.b-round-label.is-semi  { color: var(--cyan); }
+
+.b-slots {
+  display: flex; flex-direction: column;
+  justify-content: space-around; flex: 1; width: 100%;
+  gap: 0;
+}
+
+/* ── MATCH CARD ───────────────────────────────────────── */
+.b-match-wrap {
+  display: flex; align-items: center;
+  position: relative; padding: 12px 0;
+}
+.b-match {
+  width: 200px; background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 6px; overflow: hidden;
+  transition: border-color .2s, box-shadow .2s, transform .2s;
+  position: relative; z-index: 2;
+  cursor: pointer;
+}
+.b-match:hover {
+  border-color: var(--cyan);
+  box-shadow: 0 0 20px rgba(6,182,212,.15);
+  transform: translateY(-2px);
+}
+.b-match.is-live {
+  border-color: var(--green);
+  box-shadow: 0 0 16px rgba(16,185,129,.2);
+  animation: livePulse 2s infinite;
+}
+@keyframes livePulse {
+  0%,100% { box-shadow: 0 0 16px rgba(16,185,129,.2); }
+  50%      { box-shadow: 0 0 28px rgba(16,185,129,.4); }
+}
+
+/* ── TEAM ROW ─────────────────────────────────────────── */
+.b-team {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 12px; gap: 8px;
+  border-bottom: 1px solid var(--border);
+  transition: background .2s, border-color .2s;
+}
+.b-team:last-of-type { border-bottom: none; }
+.b-team.winner {
+  background: rgba(16,185,129,.08);
+}
+.b-team.winner .b-team-name { color: var(--green); font-weight: 700; }
+.b-team.loser  { opacity: .45; }
+.b-team.tbd    { opacity: .4; }
+
+/* Interactive Hover Highlighting */
+.b-team.highlight-team {
+  background: rgba(217, 70, 239, 0.15) !important;
+  border-color: var(--purple-l) !important;
+  opacity: 1 !important;
+}
+.b-team.highlight-team .b-team-name {
+  color: #d946ef !important;
+  font-weight: 700;
+}
+.b-team.highlight-team .b-team-score {
+  color: #d946ef !important;
+}
+
+.b-team-tag {
+  width: 26px; height: 26px; border-radius: 4px;
+  background: linear-gradient(135deg, var(--cyan), var(--purple));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 800; flex-shrink: 0;
+  color: #fff;
+}
+.b-team-name { font-size: 13px; font-weight: 600; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.b-team-score {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 15px; font-weight: 700;
+  min-width: 22px; text-align: right;
+  color: var(--text2);
+}
+.b-team.winner .b-team-score { color: var(--green); }
+
+/* ── MATCH FOOTER ─────────────────────────────────────── */
+.b-match-footer {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 5px 12px;
+  background: var(--bg2);
+  font-size: 11px; color: var(--text3);
+}
+.badge-live-sm {
+  background: rgba(255, 50, 50, 0.1); color: #ff3333;
+  border: 1px solid rgba(255, 50, 50, 0.3);
+  padding: 2px 7px; border-radius: 4px;
+  font-size: 10px; font-weight: 800; letter-spacing: .05em;
+  animation: livePulseRed 1.5s infinite;
+  display: flex; align-items: center; gap: 4px;
+}
+.badge-live-sm::before {
+  content: ''; display: inline-block; width: 6px; height: 6px;
+  background: #ff3333; border-radius: 50%;
+  box-shadow: 0 0 8px #ff3333;
+}
+@keyframes livePulseRed {
+  0%,100% { box-shadow: 0 0 5px rgba(255,50,50,.2); }
+  50%      { box-shadow: 0 0 15px rgba(255,50,50,.5); }
+}
+.badge-done-sm { color: var(--green); font-weight: 600; }
+.badge-bye-sm  { color: var(--text3); }
+.badge-pend-sm { color: var(--text3); }
+
+/* admin score button */
+.score-btn {
+  background: none; border: none; cursor: pointer;
+  color: var(--cyan); font-size: 11px; padding: 2px 6px;
+  border-radius: 4px; transition: background .15s;
+}
+.score-btn:hover { background: rgba(6,182,212,.15); }
+
+/* ── SVG CONNECTOR LAYER ──────────────────────────────── */
+.bracket-svg {
+  position: absolute; top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none; overflow: visible;
+}
+.connector {
+  fill: none; stroke: rgba(255, 255, 255, 0.08);
+  stroke-width: 2.5; stroke-linecap: round;
+  transition: stroke .3s, stroke-width .3s, filter .3s;
+}
+.connector.active { 
+  stroke: var(--cyan); 
+  stroke-width: 3;
+  filter: drop-shadow(0 0 5px rgba(6,182,212,.4));
+}
+.connector.highlight-path {
+  stroke: #d946ef;
+  stroke-width: 4.5;
+  filter: drop-shadow(0 0 8px rgba(217,70,239,.8));
+  stroke-dasharray: 10, 8;
+  animation: connectorFlow 1.2s linear infinite;
+  z-index: 10;
+}
+@keyframes connectorFlow {
+  from { stroke-dashoffset: 36; }
+  to { stroke-dashoffset: 0; }
+}
+
+/* ── FLOATING CONTROLS ────────────────────────────────── */
+.bracket-controls {
+  position: absolute; bottom: 20px; right: 20px;
+  display: flex; flex-direction: column; gap: 8px;
+  z-index: 100;
+}
+.bracket-controls button {
+  width: 38px; height: 38px; border-radius: 6px;
+  background: rgba(30, 30, 46, 0.85); border: 1px solid var(--border);
+  color: var(--text1); font-size: 16px; font-weight: 700;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: all .2s; box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+.bracket-controls button:hover {
+  background: var(--bg1); border-color: var(--cyan);
+  color: var(--cyan); box-shadow: 0 0 12px rgba(6,182,212,0.4);
+}
+.bracket-controls button:active {
+  transform: scale(0.95);
+}
+
+/* ── CHAMPION CARD ────────────────────────────────────── */
+.champion-wrap {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  min-width: 200px; padding: 0 20px;
+}
+.champion-box {
+  background: linear-gradient(135deg, rgba(251,191,36,.15), rgba(251,191,36,.05));
+  border: 1px solid rgba(251,191,36,.4);
+  border-radius: 8px; padding: 24px 20px;
+  text-align: center; width: 180px;
+  transition: border-color .3s, box-shadow .3s, transform .3s;
+}
+.champion-box.highlight-team {
+  border-color: #d946ef !important;
+  background: rgba(217, 70, 239, 0.15) !important;
+  box-shadow: 0 0 25px rgba(217, 70, 239, 0.35);
+  transform: translateY(-4px) scale(1.05);
+}
+.champion-box.highlight-team .champion-name {
+  color: #d946ef;
+  font-weight: 800;
+}
+.champion-crown { font-size: 32px; margin-bottom: 8px; }
+.champion-label { font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--orange); margin-bottom: 6px; }
+.champion-name  { font-size: 16px; font-weight: 800; }
+
+/* ── SCORE MODAL ──────────────────────────────────────── */
+.modal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(10,10,16,0.85); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); z-index: 3000;
+  align-items: center; justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.modal-box {
+  background: var(--bg2); border: 1px solid var(--border-glow);
+  border-radius: 8px; padding: 28px; width: 100%; max-width: 380px; margin: 20px;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+}
+.modal-title { font-size: 18px; font-weight: 700; margin-bottom: 20px; }
+.modal-vs {
+  display: flex; gap: 12px; align-items: center;
+  margin-bottom: 20px;
+}
+.modal-team-block { flex: 1; text-align: center; }
+.modal-team-name { font-weight: 600; margin-bottom: 8px; font-size: 14px; }
+.modal-score-input {
+  width: 100%; background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 4px; padding: 10px; font-size: 28px; font-weight: 800;
+  color: var(--text1); text-align: center; font-family: 'JetBrains Mono', monospace;
+}
+.modal-vs-sep { font-size: 18px; color: var(--text3); font-weight: 700; padding-top: 28px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container bracket-page">
+
+  <!-- HEADER -->
+  <div class="bracket-header">
+    <div>
+      <a href="{{ url_for('tournaments.detail', tid=tournament.id) }}" class="back-link">← Înapoi la turneu</a>
+      <h1>🏆 {{ tournament.name }} — Bracket</h1>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      {% if tournament.status == 'ongoing' %}
+        <span class="badge badge-cyan">⚡ În desfășurare</span>
+      {% elif tournament.status == 'finished' %}
+        <span class="badge badge-purple">🏁 Finalizat</span>
+      {% endif %}
+      <span class="badge badge-orange">{{ tournament.game.upper() }}</span>
+    </div>
+  </div>
+
+  <!-- BRACKET CANVAS -->
+  {% if rounds %}
+  <div class="bracket-outer" id="bracketOuter">
+    <div class="bracket-canvas" id="bracketCanvas">
+      <svg class="bracket-svg" id="bracketSvg"></svg>
+
+      {% set round_nums = rounds.keys()|list|sort %}
+      {% set total_rounds = round_nums|length %}
+
+      {% for round_num in round_nums %}
+        {% set matches = rounds[round_num] %}
+        {% set is_last = loop.last %}
+        {% set is_semi = (loop.revindex == 2) %}
+
+        <div class="b-round" id="round-{{ round_num }}" data-round="{{ round_num }}">
+          <div class="b-round-label {% if is_last %}is-final{% elif is_semi %}is-semi{% endif %}">
+            {% if is_last %}
+              🥇 Finală
+            {% elif is_semi %}
+              🥈 Semifinale
+            {% else %}
+              Runda {{ round_num }}
+            {% endif %}
+          </div>
+
+          <div class="b-slots" id="slots-{{ round_num }}">
+            {% for match in matches %}
+            <div class="b-match-wrap" id="wrap-{{ match.id }}" data-match="{{ match.id }}" data-round="{{ round_num }}" data-idx="{{ loop.index0 }}">
+              <div class="b-match {% if match.status == 'live' %}is-live{% endif %}" id="match-{{ match.id }}" {% if current_user.is_authenticated and current_user.is_admin %}draggable="true"{% endif %} onclick="window.location.href='{{ url_for('tournaments.match_detail', mid=match.id) }}'">
+
+                <!-- TEAM 1 -->
+                <div class="b-team
+                  {% if match.tournament.type == 'solo' %}
+                    {% if match.winner_user_id and match.winner_user_id == match.user1_id %}winner
+                    {% elif match.winner_user_id and match.winner_user_id != match.user1_id %}loser
+                    {% elif not match.user1 %}tbd{% endif %}
+                  {% else %}
+                    {% if match.winner_id and match.winner_id == match.team1_id %}winner
+                    {% elif match.winner_id and match.winner_id != match.team1_id %}loser
+                    {% elif not match.team1 %}tbd{% endif %}
+                  {% endif %}"
+                  data-team-id="{% if match.tournament.type == 'solo' %}{{ match.user1_id or '' }}{% else %}{{ match.team1_id or '' }}{% endif %}">
+                  <div class="b-team-tag">
+                    {% if match.tournament.type == 'solo' %}
+                      {% if match.user1 %}
+                        <img src="{{ url_for('static', filename='profile_pics/' + match.user1.avatar_file) }}" style="width: 100%; height: 100%; border-radius: inherit; object-fit: cover;">
+                      {% else %}
+                        ?
+                      {% endif %}
+                    {% else %}
+                      {{ match.team1.tag[0] if match.team1 else '?' }}
+                    {% endif %}
+                  </div>
+                  <span class="b-team-name">
+                    {% if match.tournament.type == 'solo' %}
+                      {{ match.user1.username if match.user1 else 'TBD' }}
+                    {% else %}
+                      {{ match.team1.name if match.team1 else 'TBD' }}
+                    {% endif %}
+                  </span>
+                  <span class="b-team-score">{{ match.score1 if match.status == 'finished' else '' }}</span>
+                </div>
+
+                <!-- TEAM 2 -->
+                <div class="b-team
+                  {% if match.tournament.type == 'solo' %}
+                    {% if match.winner_user_id and match.winner_user_id == match.user2_id %}winner
+                    {% elif match.winner_user_id and match.winner_user_id != match.user2_id %}loser
+                    {% elif not match.user2 %}tbd{% endif %}
+                  {% else %}
+                    {% if match.winner_id and match.winner_id == match.team2_id %}winner
+                    {% elif match.winner_id and match.winner_id != match.team2_id %}loser
+                    {% elif not match.team2 %}tbd{% endif %}
+                  {% endif %}"
+                  data-team-id="{% if match.tournament.type == 'solo' %}{{ match.user2_id or '' }}{% else %}{{ match.team2_id or '' }}{% endif %}">
+                  <div class="b-team-tag" style="background:linear-gradient(135deg,var(--purple),var(--orange))">
+                    {% if match.tournament.type == 'solo' %}
+                      {% if match.user2 %}
+                        <img src="{{ url_for('static', filename='profile_pics/' + match.user2.avatar_file) }}" style="width: 100%; height: 100%; border-radius: inherit; object-fit: cover;">
+                      {% else %}
+                        {{ 'B' if match.status == 'bye' else '?' }}
+                      {% endif %}
+                    {% else %}
+                      {% if match.team2 %}
+                        {{ match.team2.tag[0] }}
+                      {% elif match.status == 'bye' %}
+                        B
+                      {% else %}
+                        ?
+                      {% endif %}
+                    {% endif %}
+                  </div>
+                  <span class="b-team-name">
+                    {% if match.tournament.type == 'solo' %}
+                      {% if match.user2 %}{{ match.user2.username }}
+                      {% elif match.status == 'bye' %}BYE
+                      {% else %}TBD{% endif %}
+                    {% else %}
+                      {% if match.team2 %}{{ match.team2.name }}
+                      {% elif match.status == 'bye' %}BYE
+                      {% else %}TBD{% endif %}
+                    {% endif %}
+                  </span>
+                  <span class="b-team-score">{{ match.score2 if match.status == 'finished' else '' }}</span>
+                </div>
+
+                <!-- FOOTER -->
+                <div class="b-match-footer">
+                  {% if match.status == 'live' %}
+                    <span class="badge-live-sm">LIVE</span>
+                  {% elif match.status == 'finished' %}
+                    <span class="badge-done-sm">✅ Final</span>
+                  {% elif match.status == 'bye' %}
+                    <span class="badge-bye-sm">BYE</span>
+                  {% else %}
+                    <span class="badge-pend-sm">⏳ Pending</span>
+                  {% endif %}
+
+                  {% if current_user.is_authenticated and current_user.is_admin and match.status in ['pending','live'] %}
+                    <button class="score-btn"
+                      onclick="event.stopPropagation(); openModal({{ match.id }},
+                        '{{ match.team1.name if match.team1 else "TBD" }}',
+                        '{{ match.team2.name if match.team2 else "BYE" }}',
+                        {{ match.team1_id or 0 }}, {{ match.team2_id or 0 }})">
+                      ✏️ Scor
+                    </button>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- SPACER between rounds (for SVG connectors) -->
+        {% if not is_last %}
+        <div style="width:60px;flex-shrink:0"></div>
+        {% endif %}
+      {% endfor %}
+
+      <!-- CHAMPION -->
+      {% set last_round = rounds[round_nums[-1]] %}
+      {% set final_match = last_round[0] if last_round else none %}
+      {% if final_match and (final_match.winner_id or final_match.winner_user_id) %}
+      <div style="width:60px;flex-shrink:0"></div>
+      <div class="champion-wrap">
+        <div class="champion-box" data-team-id="{% if final_match.tournament.type == 'solo' %}{{ final_match.winner_user_id or '' }}{% else %}{{ final_match.winner_id or '' }}{% endif %}">
+          <div class="champion-crown">👑</div>
+          <div class="champion-label">Campion</div>
+          <div class="champion-name">
+            {% if final_match.tournament.type == 'solo' %}
+              {{ final_match.user1.username if final_match.winner_user_id == final_match.user1_id else final_match.user2.username }}
+            {% else %}
+              {{ final_match.team1.name if final_match.winner_id == final_match.team1_id else final_match.team2.name }}
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+    </div>
+
+    <!-- Floating controls -->
+    <div class="bracket-controls">
+      <button type="button" onclick="zoomIn()" title="Zoom In">+</button>
+      <button type="button" onclick="zoomOut()" title="Zoom Out">-</button>
+      <button type="button" onclick="zoomReset()" title="Reset 1:1">1:1</button>
+    </div>
+  </div>
+
+  {% else %}
+  <div class="card" style="text-align:center;padding:60px 40px">
+    <div style="font-size:48px;margin-bottom:16px">🎯</div>
+    <h2 style="font-size:20px;font-weight:700;margin-bottom:8px">Bracket-ul nu a fost generat încă</h2>
+    <p style="color:var(--text3); margin-bottom: 20px;">Turneul trebuie să fie pornit de un admin pentru a genera bracket-ul.</p>
+    {% if current_user.is_authenticated and current_user.is_admin %}
+      <form action="{{ url_for('tournaments.start_tournament', tid=tournament.id) }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-primary">🚀 Pornește Turneul & Generează Bracket</button>
+      </form>
+    {% endif %}
+  </div>
+  {% endif %}
+
+</div>
+
+<!-- SCORE MODAL -->
+<div class="modal-overlay" id="scoreModal">
+  <div class="modal-box">
+    <div class="modal-title">✏️ Actualizează scorul</div>
+    <form method="POST" id="scoreForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+      <div class="modal-vs">
+        <div class="modal-team-block">
+          <div class="modal-team-name" id="mTeam1"></div>
+          <input class="modal-score-input" type="number" name="score1" id="mScore1" value="0" min="0"/>
+        </div>
+        <div class="modal-vs-sep">VS</div>
+        <div class="modal-team-block">
+          <div class="modal-team-name" id="mTeam2"></div>
+          <input class="modal-score-input" type="number" name="score2" id="mScore2" value="0" min="0"/>
+        </div>
+      </div>
+      <div class="form-group" style="margin-bottom:20px">
+        <label class="form-label">Câștigător</label>
+        <select name="winner_id" id="mWinner" class="form-control" required></select>
+      </div>
+      <div style="display:flex;gap:10px">
+        <button type="submit" class="btn btn-primary" style="flex:1">Salvează</button>
+        <button type="button" onclick="closeModal()" class="btn btn-ghost">Anulează</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+/* ── SCORE MODAL ───────────────────────── */
+function openModal(mid, t1, t2, t1id, t2id) {
+  document.getElementById('mTeam1').textContent = t1;
+  document.getElementById('mTeam2').textContent = t2;
+  document.getElementById('scoreForm').action = '/turnee/meci/' + mid + '/scor';
+  const sel = document.getElementById('mWinner');
+  sel.innerHTML = `<option value="${t1id}">${t1}</option><option value="${t2id}">${t2}</option>`;
+  document.getElementById('scoreModal').classList.add('open');
+}
+function closeModal() {
+  document.getElementById('scoreModal').classList.remove('open');
+}
+document.getElementById('scoreModal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+/* ── SVG CONNECTORS ────────────────────── */
+function drawConnectors() {
+  const svg = document.getElementById('bracketSvg');
+  const canvas = document.getElementById('bracketCanvas');
+  if (!svg || !canvas) return;
+
+  svg.innerHTML = '';
+  const canvasRect = canvas.getBoundingClientRect();
+
+  // Find all round columns in order
+  const rounds = canvas.querySelectorAll('.b-round[data-round]');
+  const roundArr = Array.from(rounds);
+
+  for (let r = 0; r < roundArr.length - 1; r++) {
+    const curRound  = roundArr[r];
+    const nextRound = roundArr[r + 1];
+
+    const curMatches  = Array.from(curRound.querySelectorAll('.b-match-wrap'));
+    const nextMatches = Array.from(nextRound.querySelectorAll('.b-match-wrap'));
+
+    // Each pair of current matches connects to one next match
+    for (let i = 0; i < nextMatches.length; i++) {
+      const srcA = curMatches[i * 2];
+      const srcB = curMatches[i * 2 + 1];
+      const dst  = nextMatches[i];
+
+      if (!dst) continue;
+
+      const dstRect = dst.getBoundingClientRect();
+      
+      // Calculate coordinates using scale division (cancels out zoom offset)
+      const dstX = (dstRect.left - canvasRect.left) / scale;
+      const dstY = (dstRect.top  - canvasRect.top) / scale + (dstRect.height / scale) / 2;
+
+      // Helper to extract team ID from a team element
+      const getTeamId = (teamEl) => {
+        if (!teamEl) return null;
+        const id = teamEl.getAttribute('data-team-id');
+        return (id && id !== 'None' && id !== '') ? id : null;
+      };
+
+      if (srcA) {
+        const rA = srcA.getBoundingClientRect();
+        const x1 = (rA.right - canvasRect.left) / scale;
+        const y1 = (rA.top   - canvasRect.top) / scale + (rA.height / scale) / 2;
+        const mx = (x1 + dstX) / 2;
+        const hasWinner = srcA.querySelector('.b-team.winner') !== null;
+        
+        // Find which team flows along this connector
+        const winnerAEl = srcA.querySelector('.b-team.winner');
+        const team1DstEl = dst.querySelector('.b-team:first-of-type');
+        const teamIdA = getTeamId(winnerAEl) || getTeamId(team1DstEl);
+
+        const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+        path.setAttribute('class', 'connector' + (hasWinner ? ' active' : ''));
+        path.setAttribute('d', `M${x1},${y1} C${mx},${y1} ${mx},${dstY} ${dstX},${dstY}`);
+        if (teamIdA) {
+          path.setAttribute('data-team-id', teamIdA);
+        }
+        svg.appendChild(path);
+      }
+      if (srcB) {
+        const rB = srcB.getBoundingClientRect();
+        const x2 = (rB.right - canvasRect.left) / scale;
+        const y2 = (rB.top   - canvasRect.top) / scale + (rB.height / scale) / 2;
+        const mx = (x2 + dstX) / 2;
+        const hasWinner = srcB.querySelector('.b-team.winner') !== null;
+
+        // Find which team flows along this connector
+        const winnerBEl = srcB.querySelector('.b-team.winner');
+        const team2DstEl = dst.querySelector('.b-team:last-of-type');
+        const teamIdB = getTeamId(winnerBEl) || getTeamId(team2DstEl);
+
+        const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+        path.setAttribute('class', 'connector' + (hasWinner ? ' active' : ''));
+        path.setAttribute('d', `M${x2},${y2} C${mx},${y2} ${mx},${dstY} ${dstX},${dstY}`);
+        if (teamIdB) {
+          path.setAttribute('data-team-id', teamIdB);
+        }
+        svg.appendChild(path);
+      }
+    }
+  }
+}
+
+/* ── PAN & ZOOM LOGIC ────────────────────── */
+const outer = document.getElementById('bracketOuter');
+const canvasInner = document.getElementById('bracketCanvas');
+let scale = 1;
+let panX = 0;
+let panY = 0;
+let isPanning = false;
+let startX, startY;
+
+function applyTransform() {
+  canvasInner.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+}
+
+if (outer) {
+  // Mouse Wheel Zoom
+  outer.addEventListener('wheel', function(e) {
+    e.preventDefault();
+    const delta = -e.deltaY;
+    const rect = outer.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    
+    const zoomIntensity = 0.08;
+    const factor = delta > 0 ? (1 + zoomIntensity) : (1 - zoomIntensity);
+    const newScale = Math.min(Math.max(scale * factor, 0.35), 2.5);
+    
+    // Zoom to cursor math
+    panX = mx - (mx - panX) * (newScale / scale);
+    panY = my - (my - panY) * (newScale / scale);
+    scale = newScale;
+    
+    applyTransform();
+  }, { passive: false });
+
+  // Drag Pan Events
+  outer.addEventListener('mousedown', (e) => {
+    if (e.target.closest('button') || e.target.closest('a') || e.target.closest('.b-match')) return;
+    isPanning = true;
+    startX = e.clientX - panX;
+    startY = e.clientY - panY;
+    outer.style.cursor = 'grabbing';
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (!isPanning) return;
+    panX = e.clientX - startX;
+    panY = e.clientY - startY;
+    applyTransform();
+  });
+
+  window.addEventListener('mouseup', () => {
+    if (isPanning) {
+      isPanning = false;
+      outer.style.cursor = 'grab';
+    }
+  });
+
+  outer.addEventListener('mouseleave', () => {
+    if (isPanning) {
+      outer.style.cursor = 'grab';
+    }
+  });
+
+  // Mobile touch events for panning & pinch-to-zoom
+  let touchStartDistance = 0;
+  outer.addEventListener('touchstart', (e) => {
+    if (e.target.closest('button') || e.target.closest('a') || e.target.closest('.b-match')) return;
+    
+    if (e.touches.length === 1) {
+      isPanning = true;
+      startX = e.touches[0].clientX - panX;
+      startY = e.touches[0].clientY - panY;
+    } else if (e.touches.length === 2) {
+      // Start touch pinch
+      isPanning = false;
+      touchStartDistance = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+    }
+  });
+
+  outer.addEventListener('touchmove', (e) => {
+    if (isPanning && e.touches.length === 1) {
+      e.preventDefault();
+      panX = e.touches[0].clientX - startX;
+      panY = e.touches[0].clientY - startY;
+      applyTransform();
+    } else if (e.touches.length === 2) {
+      e.preventDefault();
+      const dist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      if (touchStartDistance > 0) {
+        const factor = dist / touchStartDistance;
+        touchStartDistance = dist;
+        
+        const mx = (e.touches[0].clientX + e.touches[1].clientX) / 2 - outer.getBoundingClientRect().left;
+        const my = (e.touches[0].clientY + e.touches[1].clientY) / 2 - outer.getBoundingClientRect().top;
+        
+        const newScale = Math.min(Math.max(scale * factor, 0.35), 2.5);
+        panX = mx - (mx - panX) * (newScale / scale);
+        panY = my - (my - panY) * (newScale / scale);
+        scale = newScale;
+        applyTransform();
+      }
+    }
+  });
+
+  outer.addEventListener('touchend', () => {
+    isPanning = false;
+    touchStartDistance = 0;
+  });
+}
+
+// Zoom Controls (floating buttons)
+function zoomIn() {
+  zoomByFactor(1.15);
+}
+function zoomOut() {
+  zoomByFactor(0.85);
+}
+function zoomByFactor(factor) {
+  if (!outer) return;
+  const mx = outer.clientWidth / 2;
+  const my = outer.clientHeight / 2;
+  const newScale = Math.min(Math.max(scale * factor, 0.35), 2.5);
+  
+  panX = mx - (mx - panX) * (newScale / scale);
+  panY = my - (my - panY) * (newScale / scale);
+  scale = newScale;
+  
+  applyTransform();
+}
+function zoomReset() {
+  scale = 1;
+  panX = 0;
+  panY = 0;
+  applyTransform();
+}
+
+/* ── TEAM HIGHLIGHT ON HOVER ────────────── */
+function initHighlightHandlers() {
+  const teams = document.querySelectorAll('.b-team[data-team-id], .champion-box[data-team-id]');
+  
+  teams.forEach(el => {
+    const teamId = el.getAttribute('data-team-id');
+    if (!teamId || teamId === 'None' || teamId === '') return;
+
+    el.addEventListener('mouseenter', () => {
+      // Highlight all team elements with the same team ID
+      document.querySelectorAll(`[data-team-id="${teamId}"]`).forEach(teamEl => {
+        teamEl.classList.add('highlight-team');
+      });
+      // Highlight SVG connector paths with the same team ID
+      document.querySelectorAll(`path[data-team-id="${teamId}"]`).forEach(pathEl => {
+        pathEl.classList.add('highlight-path');
+      });
+    });
+
+    el.addEventListener('mouseleave', () => {
+      // Remove highlights
+      document.querySelectorAll(`[data-team-id="${teamId}"]`).forEach(teamEl => {
+        teamEl.classList.remove('highlight-team');
+      });
+      document.querySelectorAll(`path[data-team-id="${teamId}"]`).forEach(pathEl => {
+        pathEl.classList.remove('highlight-path');
+      });
+    });
+  });
+}
+
+window.addEventListener('load', function() {
+  drawConnectors();
+  initHighlightHandlers();
+  setTimeout(drawConnectors, 500); // Fallback for loading states
+});
+window.addEventListener('resize', drawConnectors);
+
+/* ── DRAG & DROP MATCHES (Admins) ────────── */
+let draggedMatchId = null;
+
+document.querySelectorAll('.b-match[draggable="true"]').forEach(matchEl => {
+  matchEl.addEventListener('dragstart', (e) => {
+    draggedMatchId = matchEl.id.replace('match-', '');
+    e.dataTransfer.effectAllowed = 'move';
+    matchEl.style.opacity = '0.5';
+  });
+
+  matchEl.addEventListener('dragend', (e) => {
+    matchEl.style.opacity = '1';
+    document.querySelectorAll('.b-match-wrap').forEach(w => w.style.outline = 'none');
+  });
+});
+
+document.querySelectorAll('.b-match-wrap').forEach(wrap => {
+  wrap.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    wrap.style.outline = '2px dashed var(--cyan)';
+  });
+
+  wrap.addEventListener('dragleave', (e) => {
+    wrap.style.outline = 'none';
+  });
+
+  wrap.addEventListener('drop', (e) => {
+    e.preventDefault();
+    wrap.style.outline = 'none';
+    const targetMatchId = wrap.getAttribute('data-match');
+    
+    if (draggedMatchId && targetMatchId && draggedMatchId !== targetMatchId) {
+      // Show loading
+      const originalHtml = wrap.innerHTML;
+      wrap.innerHTML = '<div style="padding:20px;text-align:center;color:var(--cyan)">Schimbare meciuri...</div>';
+      
+      // Call Backend API to swap matches
+      fetch(`/api/bracket/swap`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token() }}' },
+        body: JSON.stringify({ match1: draggedMatchId, match2: targetMatchId })
+      }).then(r => r.json()).then(data => {
+        if(data.status === 'success') {
+          window.location.reload();
+        } else {
+          alert('Eroare: ' + data.message);
+          wrap.innerHTML = originalHtml;
+        }
+      });
+    }
+  });
+});
+</script>
+{% endblock %}

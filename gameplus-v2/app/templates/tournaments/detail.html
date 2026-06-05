@@ -1,0 +1,840 @@
+{% extends 'base.html' %}
+{% block title %}{{ tournament.name }} - GamePlus{% endblock %}
+
+{% block extra_css %}
+<style>
+  .t-tab-btn {
+    background: none;
+    border: none;
+    color: var(--text3);
+    font-weight: 800;
+    cursor: pointer;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 15px 25px;
+    border-bottom: 2px solid transparent;
+    transition: all 0.3s ease;
+    white-space: nowrap;
+  }
+  .t-tab-btn:hover {
+    color: white;
+    background: rgba(255,255,255,0.05);
+  }
+  .t-tab-btn.active-tab {
+    color: var(--cyan);
+    border-bottom: 2px solid var(--cyan);
+    background: linear-gradient(to top, rgba(0, 229, 255, 0.1) 0%, transparent 100%);
+  }
+  
+  .t-glass-panel {
+    background: rgba(10, 10, 20, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 20px;
+    padding: 30px;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  }
+  
+  .t-badge {
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: white;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    backdrop-filter: blur(5px);
+  }
+  .t-badge-cyan {
+    background: rgba(0, 229, 255, 0.2);
+    border: 1px solid var(--cyan);
+    color: var(--cyan);
+    box-shadow: 0 0 15px rgba(0,229,255,0.3);
+  }
+  .t-badge-green {
+    background: rgba(16, 185, 129, 0.2);
+    border: 1px solid #10b981;
+    color: #10b981;
+    box-shadow: 0 0 15px rgba(16,185,129,0.3);
+  }
+  .t-badge-red {
+    background: rgba(239, 68, 68, 0.2);
+    border: 1px solid #ef4444;
+    color: #ef4444;
+    box-shadow: 0 0 15px rgba(239,68,68,0.3);
+  }
+
+  /* Bracket Custom Styles inside Glassmorphism */
+  .bracket-round-title { font-weight: 900; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 20px; }
+  .bracket-match {
+    background: rgba(0,0,0,0.5);
+    border: 1px solid rgba(255,255,255,0.05);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .bracket-team { padding: 10px 15px; border-bottom: 1px solid rgba(255,255,255,0.02); transition: background 0.2s; }
+  .bracket-team:hover { background: rgba(255,255,255,0.05); }
+  .bracket-team.winner { background: rgba(0,229,255,0.1); font-weight: bold; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-bottom: 80px; position: relative;">
+  
+  <!-- Ambient background glow -->
+  <div style="position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 80vw; height: 500px; background: var(--cyan); filter: blur(200px); opacity: 0.1; z-index: 0; pointer-events: none;"></div>
+
+  <!-- HEADER BANNER -->
+  <div style="position: relative; z-index: 1; border-radius: 30px; overflow: hidden; margin-bottom: 40px; border: 1px solid rgba(255,255,255,0.05); box-shadow: 0 20px 50px rgba(0,0,0,0.5);">
+    <div style="height: 400px; background: url('{{ url_for('static', filename='tournament_pics/bgs/' + tournament.bg_file) if tournament.bg_file else 'https://images.unsplash.com/photo-1542751371-adc38448a05e?q=80&w=1200&auto=format&fit=crop' }}') center/cover no-repeat;"></div>
+    
+    <!-- Gradient Overlays -->
+    <div style="position: absolute; inset: 0; background: linear-gradient(to top, rgba(5,5,8,1) 0%, rgba(5,5,8,0.5) 50%, transparent 100%);"></div>
+    <div style="position: absolute; inset: 0; background: linear-gradient(to right, rgba(5,5,8,0.9) 0%, rgba(5,5,8,0.2) 100%);"></div>
+    
+    <!-- Header Content -->
+    <div style="position: absolute; bottom: 0; left: 0; right: 0; padding: 40px; display: flex; flex-wrap: wrap; gap: 40px; align-items: flex-end;">
+      
+      <!-- Logo -->
+      <div style="width: 160px; height: 160px; border-radius: 24px; background: rgba(0,0,0,0.6); border: 2px solid rgba(255,255,255,0.1); backdrop-filter: blur(10px); display: grid; place-items: center; overflow: hidden; flex-shrink: 0; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
+        {% if tournament.logo_file and tournament.logo_file != 'default_tournament.png' %}
+          <img src="{{ url_for('static', filename='tournament_pics/logos/' + tournament.logo_file) }}" style="width: 100%; height: 100%; object-fit: contain;">
+        {% else %}
+          <i class="fa-solid fa-trophy" style="font-size: 64px; color: var(--cyan);"></i>
+        {% endif %}
+      </div>
+
+      <!-- Details -->
+      <div style="flex: 1; min-width: 300px;">
+        <div style="display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;">
+          {% if tournament.status == 'registration' %}
+            <span class="t-badge t-badge-green"><i class="fa-solid fa-door-open"></i> Înregistrări Deschise</span>
+          {% elif tournament.status == 'ongoing' %}
+            <span class="t-badge t-badge-cyan"><i class="fa-solid fa-circle-play fa-fade"></i> Live / În Desfășurare</span>
+          {% elif tournament.status == 'finished' %}
+            <span class="t-badge"><i class="fa-solid fa-flag-checkered"></i> Finalizat</span>
+          {% endif %}
+          <span class="t-badge"><i class="fa-solid fa-gamepad"></i> {{ tournament.game.upper() }}</span>
+          <span class="t-badge"><i class="fa-solid fa-users"></i> {{ 'Solo' if tournament.type == 'solo' else 'Echipe' }}</span>
+          <span class="t-badge"><i class="fa-solid {% if tournament.location_type == 'offline' %}fa-location-dot{% else %}fa-globe{% endif %}"></i> {{ 'LAN / Offline' if tournament.location_type == 'offline' else 'Online' }}</span>
+        </div>
+
+        <h1 style="font-size: 48px; font-weight: 900; color: white; margin: 0 0 15px 0; text-transform: uppercase; letter-spacing: -1px; line-height: 1.1; text-shadow: 0 4px 20px rgba(0,0,0,0.8);">{{ tournament.name }}</h1>
+        
+        <div style="display: flex; gap: 20px; align-items: center; flex-wrap: wrap;">
+          {% if tournament.header_sponsor1_file %}
+            <div style="display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.05); padding: 8px 15px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); backdrop-filter: blur(5px);">
+              <span style="font-size: 10px; color: var(--text3); text-transform: uppercase; font-weight: 800; letter-spacing: 1px;">{{ tournament.header_sponsor1_title or 'Prezentat de' }}</span>
+              {% if tournament.header_sponsor1_link %}
+                <a href="{{ tournament.header_sponsor1_link }}" target="_blank"><img src="{{ url_for('static', filename='tournament_pics/sponsors/' + tournament.header_sponsor1_file) }}" style="height: 30px; max-width: 150px; object-fit: contain;"></a>
+              {% else %}
+                <img src="{{ url_for('static', filename='tournament_pics/sponsors/' + tournament.header_sponsor1_file) }}" style="height: 30px; max-width: 150px; object-fit: contain;">
+              {% endif %}
+            </div>
+          {% endif %}
+
+          {% if tournament.header_sponsor2_file %}
+            <div style="display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.05); padding: 8px 15px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); backdrop-filter: blur(5px);">
+              <span style="font-size: 10px; color: var(--text3); text-transform: uppercase; font-weight: 800; letter-spacing: 1px;">{{ tournament.header_sponsor2_title or 'Partener' }}</span>
+              {% if tournament.header_sponsor2_link %}
+                <a href="{{ tournament.header_sponsor2_link }}" target="_blank"><img src="{{ url_for('static', filename='tournament_pics/sponsors/' + tournament.header_sponsor2_file) }}" style="height: 30px; max-width: 150px; object-fit: contain;"></a>
+              {% else %}
+                <img src="{{ url_for('static', filename='tournament_pics/sponsors/' + tournament.header_sponsor2_file) }}" style="height: 30px; max-width: 150px; object-fit: contain;">
+              {% endif %}
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        {% if current_user.is_authenticated and current_user.is_admin %}
+          <a href="{{ url_for('tournaments.edit', tid=tournament.id) }}" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: white; padding: 14px 24px; border-radius: 12px; font-size: 14px; font-weight: 800; text-transform: uppercase; text-decoration: none; display: flex; align-items: center; gap: 8px; backdrop-filter: blur(5px);"><i class="fa-solid fa-pencil"></i> Editează</a>
+          
+          {% if tournament.status == 'registration' and tournament.participant_count() >= 2 %}
+            {% if tournament.format == 'single_elimination' %}
+              <form method="POST" action="{{ url_for('tournaments.start_tournament', tid=tournament.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" style="background: linear-gradient(135deg, var(--cyan), #0077ff); color: white; border: none; padding: 14px 24px; border-radius: 12px; font-size: 14px; font-weight: 800; text-transform: uppercase; cursor: pointer; display: flex; align-items: center; gap: 8px; box-shadow: 0 5px 20px rgba(0,229,255,0.4);"><i class="fa-solid fa-sitemap"></i> Generează Bracket</button>
+              </form>
+            {% else %}
+              <form method="POST" action="{{ url_for('tournaments.start_tournament', tid=tournament.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" style="background: linear-gradient(135deg, var(--cyan), #0077ff); color: white; border: none; padding: 14px 24px; border-radius: 12px; font-size: 14px; font-weight: 800; text-transform: uppercase; cursor: pointer; display: flex; align-items: center; gap: 8px; box-shadow: 0 5px 20px rgba(0,229,255,0.4);"><i class="fa-solid fa-rocket"></i> Start Turneu</button>
+              </form>
+            {% endif %}
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- TIMELINE -->
+  <div class="t-glass-panel" style="margin-bottom: 30px; padding: 20px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; position: relative; max-width: 800px; margin: 0 auto;">
+      <div style="position: absolute; top: 15px; left: 0; right: 0; height: 4px; background: rgba(0,0,0,0.5); border-radius: 2px; z-index: 1;"></div>
+      <div style="position: absolute; top: 15px; left: 0; width: {% if tournament.status == 'registration' %}0%{% elif tournament.status == 'ongoing' %}50%{% elif tournament.status == 'finished' %}100%{% else %}0%{% endif %}; height: 4px; background: var(--cyan); border-radius: 2px; z-index: 1; transition: width 0.5s ease; box-shadow: 0 0 10px var(--cyan);"></div>
+
+      <div style="position: relative; z-index: 2; text-align: center;">
+        <div style="width: 34px; height: 34px; border-radius: 50%; background: var(--cyan); display: grid; place-items: center; margin: 0 auto 8px auto; border: 4px solid var(--bg); box-shadow: 0 0 15px var(--cyan);">
+          <i class="fa-solid fa-door-open" style="font-size: 12px; color: #000;"></i>
+        </div>
+        <div style="font-size: 12px; font-weight: 900; color: var(--cyan); text-transform: uppercase; letter-spacing: 1px;">Înscrieri</div>
+      </div>
+
+      <div style="position: relative; z-index: 2; text-align: center;">
+        <div style="width: 34px; height: 34px; border-radius: 50%; background: {% if tournament.status in ['ongoing', 'finished'] %}var(--cyan){% else %}rgba(0,0,0,0.5){% endif %}; display: grid; place-items: center; margin: 0 auto 8px auto; border: 4px solid var(--bg); {% if tournament.status == 'ongoing' %}box-shadow: 0 0 15px var(--cyan);{% endif %} transition: background 0.3s;">
+          <i class="fa-solid fa-gamepad" style="font-size: 12px; color: {% if tournament.status in ['ongoing', 'finished'] %}#000{% else %}var(--text3){% endif %};"></i>
+        </div>
+        <div style="font-size: 12px; font-weight: 900; color: {% if tournament.status in ['ongoing', 'finished'] %}var(--cyan){% else %}var(--text3){% endif %}; text-transform: uppercase; letter-spacing: 1px; transition: color 0.3s;">Live</div>
+      </div>
+
+      <div style="position: relative; z-index: 2; text-align: center;">
+        <div style="width: 34px; height: 34px; border-radius: 50%; background: {% if tournament.status == 'finished' %}var(--cyan){% else %}rgba(0,0,0,0.5){% endif %}; display: grid; place-items: center; margin: 0 auto 8px auto; border: 4px solid var(--bg); {% if tournament.status == 'finished' %}box-shadow: 0 0 15px var(--cyan);{% endif %} transition: background 0.3s;">
+          <i class="fa-solid fa-flag-checkered" style="font-size: 12px; color: {% if tournament.status == 'finished' %}#000{% else %}var(--text3){% endif %};"></i>
+        </div>
+        <div style="font-size: 12px; font-weight: 900; color: {% if tournament.status == 'finished' %}var(--cyan){% else %}var(--text3){% endif %}; text-transform: uppercase; letter-spacing: 1px; transition: color 0.3s;">Finalizat</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PODIUM -->
+  {% if tournament.status == 'finished' %}
+  {% set final_round_num = (rounds.keys()|sort)[-1] if rounds else None %}
+  {% set final_match = rounds[final_round_num][0] if final_round_num and rounds[final_round_num] else None %}
+  
+  {% set champion_name = 'TBD' %}
+  {% set runner_up_name = 'TBD' %}
+  
+  {% if final_match %}
+    {% if tournament.type == 'solo' %}
+      {% if final_match.winner_user_id == final_match.user1_id %}
+        {% set champion_name = final_match.user1.username if final_match.user1 else 'TBD' %}
+        {% set runner_up_name = final_match.user2.username if final_match.user2 else 'TBD' %}
+      {% elif final_match.winner_user_id == final_match.user2_id %}
+        {% set champion_name = final_match.user2.username if final_match.user2 else 'TBD' %}
+        {% set runner_up_name = final_match.user1.username if final_match.user1 else 'TBD' %}
+      {% endif %}
+    {% else %}
+      {% if final_match.winner_id == final_match.team1_id %}
+        {% set champion_name = final_match.team1.name if final_match.team1 else 'TBD' %}
+        {% set runner_up_name = final_match.team2.name if final_match.team2 else 'TBD' %}
+      {% elif final_match.winner_id == final_match.team2_id %}
+        {% set champion_name = final_match.team2.name if final_match.team2 else 'TBD' %}
+        {% set runner_up_name = final_match.team1.name if final_match.team1 else 'TBD' %}
+      {% endif %}
+    {% endif %}
+  {% endif %}
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 30px; margin-bottom: 40px; justify-content: center;">
+    
+    <!-- Runner-Up -->
+    <div class="t-glass-panel" style="text-align: center; border-top: 4px solid silver; padding: 40px 20px;">
+      <i class="fa-solid fa-medal" style="font-size: 48px; color: silver; margin-bottom: 15px; filter: drop-shadow(0 0 10px rgba(192,192,192,0.5));"></i>
+      <div style="font-size: 12px; font-weight: 900; color: silver; text-transform: uppercase; letter-spacing: 2px;">Locul 2</div>
+      <div style="font-size: 24px; font-weight: 900; color: white; margin-top: 10px;">{{ runner_up_name }}</div>
+    </div>
+
+    <!-- Champion -->
+    <div class="t-glass-panel" style="text-align: center; border-top: 4px solid #ffd700; transform: scale(1.05); padding: 50px 20px; background: linear-gradient(135deg, rgba(255, 215, 0, 0.05), rgba(10,10,20,0.8));">
+      <i class="fa-solid fa-trophy" style="font-size: 64px; color: #ffd700; margin-bottom: 15px; filter: drop-shadow(0 0 20px rgba(255,215,0,0.5));"></i>
+      <div style="font-size: 14px; font-weight: 900; color: #ffd700; text-transform: uppercase; letter-spacing: 2px;">Campion</div>
+      <div style="font-size: 32px; font-weight: 900; color: white; margin-top: 10px;">{{ champion_name }}</div>
+    </div>
+
+  </div>
+  {% endif %}
+
+  <!-- INFO GRID -->
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 40px;">
+    
+    <div class="t-glass-panel" style="padding: 25px; display: flex; align-items: center; gap: 20px;">
+      <div style="width: 50px; height: 50px; background: rgba(0,229,255,0.1); border: 1px solid rgba(0,229,255,0.3); border-radius: 12px; display: grid; place-items: center; color: var(--cyan); font-size: 20px;"><i class="fa-solid fa-users"></i></div>
+      <div>
+        <div style="font-size: 11px; font-weight: 800; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px;">Participanți</div>
+        <div style="font-size: 24px; font-weight: 900; color: white;">{{ tournament.participant_count() }} <span style="font-size: 16px; color: var(--text3);">/ {{ tournament.max_teams }}</span></div>
+      </div>
+    </div>
+
+    <div class="t-glass-panel" style="padding: 25px; display: flex; align-items: center; gap: 20px;">
+      <div style="width: 50px; height: 50px; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 12px; display: grid; place-items: center; color: #f59e0b; font-size: 20px;"><i class="fa-solid fa-coins"></i></div>
+      <div>
+        <div style="font-size: 11px; font-weight: 800; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px;">Fond de Premii</div>
+        <div style="font-size: 24px; font-weight: 900; color: #f59e0b; text-shadow: 0 0 10px rgba(245, 158, 11, 0.3);">
+          {% if tournament.prize_pool and tournament.prize_pool != 'Fără premiu' and tournament.prize_pool != '0' %}
+            {{ tournament.prize_pool }} {{ tournament.currency or 'MDL' }}
+          {% else %}
+            Fără
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="t-glass-panel" style="padding: 25px; display: flex; align-items: center; gap: 20px;">
+      <div style="width: 50px; height: 50px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 12px; display: grid; place-items: center; color: #10b981; font-size: 20px;"><i class="fa-solid fa-earth-americas"></i></div>
+      <div>
+        <div style="font-size: 11px; font-weight: 800; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px;">Regiune</div>
+        <div style="font-size: 20px; font-weight: 900; color: white;">Global / MD</div>
+      </div>
+    </div>
+
+    <div class="t-glass-panel" style="padding: 25px; display: flex; align-items: center; gap: 20px;">
+      <div style="width: 50px; height: 50px; background: rgba(176, 102, 255, 0.1); border: 1px solid rgba(176, 102, 255, 0.3); border-radius: 12px; display: grid; place-items: center; color: #b066ff; font-size: 20px;"><i class="fa-solid fa-diagram-project"></i></div>
+      <div>
+        <div style="font-size: 11px; font-weight: 800; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px;">Format</div>
+        <div style="font-size: 20px; font-weight: 900; color: white;">{% if tournament.format == 'single_elimination' %}S-Elim{% elif tournament.format == 'battle_royale' %}Battle Royale{% else %}{{ tournament.format }}{% endif %}</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- TABS NAVIGATION -->
+  <div style="display: flex; gap: 5px; border-bottom: 1px solid rgba(255,255,255,0.05); margin-bottom: 30px; overflow-x: auto; white-space: nowrap; scrollbar-width: none;">
+    <button onclick="switchTab('detalii', this)" class="t-tab-btn active-tab"><i class="fa-solid fa-circle-info"></i> Detalii</button>
+    <button onclick="switchTab('regulament', this)" class="t-tab-btn"><i class="fa-solid fa-book"></i> Regulament</button>
+    
+    {% if tournament.format == 'battle_royale' %}
+    <button onclick="switchTab('br_leaderboard', this)" class="t-tab-btn"><i class="fa-solid fa-ranking-star"></i> Clasament BR</button>
+    {% endif %}
+
+    {% if tournament.format != 'battle_royale' %}
+    <button onclick="switchTab('bracket', this)" class="t-tab-btn"><i class="fa-solid fa-sitemap"></i> Bracket</button>
+    {% endif %}
+    
+    <button onclick="switchTab('chat', this)" class="t-tab-btn"><i class="fa-solid fa-comments"></i> Chat</button>
+  </div>
+
+  <!-- TAB CONTENT: DETALII -->
+  <div id="tab-detalii" class="tab-content" style="display: grid; grid-template-columns: 2fr 1fr; gap: 30px;">
+      
+      <!-- LEFT COLUMN -->
+      <div style="display: flex; flex-direction: column; gap: 30px;">
+        
+        <!-- SPONSORS -->
+        <div class="t-glass-panel">
+          <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 25px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 15px;">
+            <div style="width: 40px; height: 40px; background: rgba(255,255,255,0.05); border-radius: 10px; display: grid; place-items: center; color: white;"><i class="fa-solid fa-handshake"></i></div>
+            <h2 style="font-size: 20px; font-weight: 900; color: white; text-transform: uppercase; margin: 0; letter-spacing: 1px;">Parteneri & Sponsori</h2>
+          </div>
+          
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px;">
+            {% if tournament.sponsor1_file %}
+              {% if tournament.sponsor1_link %}
+                <a href="{{ tournament.sponsor1_link }}" target="_blank" style="aspect-ratio: 16/9; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; transition: all 0.3s;" onmouseover="this.style.background='rgba(255,255,255,0.05)'; this.style.borderColor='rgba(255,255,255,0.2)';" onmouseout="this.style.background='rgba(0,0,0,0.5)'; this.style.borderColor='rgba(255,255,255,0.05)';">
+                  <img src="{{ url_for('static', filename='tournament_pics/sponsors/' + tournament.sponsor1_file) }}" style="max-height: 100%; max-width: 100%; object-fit: contain;">
+                </a>
+              {% else %}
+                <div style="aspect-ratio: 16/9; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px;">
+                  <img src="{{ url_for('static', filename='tournament_pics/sponsors/' + tournament.sponsor1_file) }}" style="max-height: 100%; max-width: 100%; object-fit: contain;">
+                </div>
+              {% endif %}
+            {% else %}
+              <div style="aspect-ratio: 16/9; background: rgba(0,0,0,0.3); border: 2px dashed rgba(255,255,255,0.1); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: var(--text3); font-weight: 600; text-transform: uppercase; font-size: 12px; letter-spacing: 1px;">
+                Spațiu Sponsor
+              </div>
+            {% endif %}
+            
+            {% if tournament.sponsor2_file %}
+              {% if tournament.sponsor2_link %}
+                <a href="{{ tournament.sponsor2_link }}" target="_blank" style="aspect-ratio: 16/9; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; transition: all 0.3s;" onmouseover="this.style.background='rgba(255,255,255,0.05)'; this.style.borderColor='rgba(255,255,255,0.2)';" onmouseout="this.style.background='rgba(0,0,0,0.5)'; this.style.borderColor='rgba(255,255,255,0.05)';">
+                  <img src="{{ url_for('static', filename='tournament_pics/sponsors/' + tournament.sponsor2_file) }}" style="max-height: 100%; max-width: 100%; object-fit: contain;">
+                </a>
+              {% else %}
+                <div style="aspect-ratio: 16/9; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px;">
+                  <img src="{{ url_for('static', filename='tournament_pics/sponsors/' + tournament.sponsor2_file) }}" style="max-height: 100%; max-width: 100%; object-fit: contain;">
+                </div>
+              {% endif %}
+            {% else %}
+              <div style="aspect-ratio: 16/9; background: rgba(0,0,0,0.3); border: 2px dashed rgba(255,255,255,0.1); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: var(--text3); font-weight: 600; text-transform: uppercase; font-size: 12px; letter-spacing: 1px;">
+                Spațiu Sponsor
+              </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- DESCRIPTION -->
+        {% if tournament.description %}
+        <div class="t-glass-panel">
+          <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 15px;">
+            <div style="width: 40px; height: 40px; background: rgba(255,255,255,0.05); border-radius: 10px; display: grid; place-items: center; color: white;"><i class="fa-solid fa-align-left"></i></div>
+            <h2 style="font-size: 20px; font-weight: 900; color: white; text-transform: uppercase; margin: 0; letter-spacing: 1px;">Despre turneu</h2>
+          </div>
+          <div style="color: var(--text2); line-height: 1.8; font-size: 15px; white-space: pre-line;">
+            {{ tournament.description }}
+          </div>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- RIGHT COLUMN -->
+      <div style="display: flex; flex-direction: column; gap: 30px;">
+        
+        <!-- REGISTRATION STATUS -->
+        <div class="t-glass-panel" style="background: linear-gradient(135deg, rgba(10,10,20,0.9), rgba(10,10,20,0.6)); position: relative; overflow: hidden;">
+          <!-- decorative glow -->
+          <div style="position: absolute; top: -50px; right: -50px; width: 100px; height: 100px; background: var(--cyan); filter: blur(50px); opacity: 0.3;"></div>
+          
+          <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 20px;">
+            <div style="width: 40px; height: 40px; background: rgba(0,229,255,0.1); border-radius: 10px; display: grid; place-items: center; color: var(--cyan);"><i class="fa-solid fa-ticket"></i></div>
+            <h2 style="font-size: 20px; font-weight: 900; color: white; text-transform: uppercase; margin: 0; letter-spacing: 1px;">Înscriere</h2>
+          </div>
+
+          {% if tournament.type == 'solo' %}
+            {% if is_user_registered_solo %}
+              <div style="background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.3); padding: 15px; border-radius: 12px; color: #10b981; font-weight: 800; display: flex; align-items: center; gap: 10px;">
+                <i class="fa-solid fa-circle-check"></i> Ești înscris la acest turneu!
+              </div>
+            {% elif tournament.status == 'registration' and current_user.is_authenticated %}
+              <form method="POST" action="{{ url_for('tournaments.register_team', tid=tournament.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" style="width: 100%; padding: 16px; background: linear-gradient(135deg, var(--cyan), #0077ff); border: none; border-radius: 12px; color: white; font-weight: 900; font-size: 15px; text-transform: uppercase; letter-spacing: 1px; cursor: pointer; box-shadow: 0 10px 20px rgba(0,229,255,0.3); transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='none'">Înscrie-te Solo</button>
+              </form>
+            {% else %}
+              <div style="background: rgba(255,255,255,0.05); padding: 15px; border-radius: 12px; color: var(--text3); font-weight: 600; text-align: center;">
+                Înscrierile sunt închise.
+              </div>
+            {% endif %}
+          {% else %}
+            {% if user_team %}
+              <div style="background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.3); padding: 15px; border-radius: 12px; color: #10b981; font-weight: 800; display: flex; align-items: center; gap: 10px;">
+                <i class="fa-solid fa-circle-check"></i> Ești înscris cu echipa {{ user_team.name }}
+              </div>
+            {% elif tournament.status == 'registration' and current_user.is_authenticated %}
+              {% if eligible_teams %}
+                <form method="POST" action="{{ url_for('tournaments.register_team', tid=tournament.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  {% if eligible_teams|length == 1 %}
+                    <input type="hidden" name="team_id" value="{{ eligible_teams[0].id }}">
+                    <button type="submit" style="width: 100%; padding: 16px; background: linear-gradient(135deg, var(--cyan), #0077ff); border: none; border-radius: 12px; color: white; font-weight: 900; font-size: 15px; text-transform: uppercase; letter-spacing: 1px; cursor: pointer; box-shadow: 0 10px 20px rgba(0,229,255,0.3); transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='none'">Înscrie echipa {{ eligible_teams[0].name }}</button>
+                  {% else %}
+                    <div style="margin-bottom: 15px;">
+                      <label style="display: block; font-size: 11px; font-weight: 800; color: var(--text3); text-transform: uppercase; margin-bottom: 8px;">Selectează echipa</label>
+                      <select name="team_id" required style="width: 100%; padding: 12px; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); color: white; border-radius: 8px; font-size: 14px; outline: none;">
+                        <option value="">Alege...</option>
+                        {% for team in eligible_teams %}
+                          <option value="{{ team.id }}">{{ team.name }} [{{ team.tag }}]</option>
+                        {% endfor %}
+                      </select>
+                    </div>
+                    <button type="submit" style="width: 100%; padding: 16px; background: linear-gradient(135deg, var(--cyan), #0077ff); border: none; border-radius: 12px; color: white; font-weight: 900; font-size: 15px; text-transform: uppercase; letter-spacing: 1px; cursor: pointer; box-shadow: 0 10px 20px rgba(0,229,255,0.3); transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='none'">Înscrie Echipa</button>
+                  {% endif %}
+                </form>
+              {% else %}
+                <div style="background: rgba(255,255,255,0.05); border: 1px dashed rgba(255,255,255,0.2); padding: 20px; border-radius: 12px; text-align: center;">
+                  <i class="fa-solid fa-circle-exclamation" style="font-size: 24px; color: var(--text3); margin-bottom: 10px;"></i>
+                  <p style="font-size: 13px; color: var(--text2); margin-bottom: 15px;">Nu ești liderul niciunei echipe de {{ tournament.game.upper() }}.</p>
+                  <a href="{{ url_for('teams.create') }}" style="display: inline-block; padding: 10px 20px; background: rgba(255,255,255,0.1); color: white; font-weight: 800; border-radius: 8px; text-decoration: none; font-size: 12px; text-transform: uppercase;">Creează Echipă</a>
+                </div>
+              {% endif %}
+            {% else %}
+              <div style="background: rgba(255,255,255,0.05); padding: 15px; border-radius: 12px; color: var(--text3); font-weight: 600; text-align: center;">
+                Înscrierile sunt închise.
+              </div>
+            {% endif %}
+          {% endif %}
+        </div>
+
+        <!-- STAFF -->
+        <div class="t-glass-panel">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 15px;">
+            <div style="display: flex; align-items: center; gap: 15px;">
+              <div style="width: 40px; height: 40px; background: rgba(255,255,255,0.05); border-radius: 10px; display: grid; place-items: center; color: white;"><i class="fa-solid fa-users-gear"></i></div>
+              <h2 style="font-size: 20px; font-weight: 900; color: white; text-transform: uppercase; margin: 0; letter-spacing: 1px;">Staff</h2>
+            </div>
+            {% if current_user.is_authenticated and (current_user.is_admin or current_user.id == tournament.created_by) %}
+              <button onclick="document.getElementById('addStaffForm').style.display = document.getElementById('addStaffForm').style.display === 'none' ? 'block' : 'none'" style="background: none; border: 1px solid var(--cyan); color: var(--cyan); border-radius: 6px; padding: 4px 10px; font-size: 11px; font-weight: 800; text-transform: uppercase; cursor: pointer;">+ Adaugă</button>
+            {% endif %}
+          </div>
+
+          {% if current_user.is_authenticated and (current_user.is_admin or current_user.id == tournament.created_by) %}
+          <div id="addStaffForm" style="display:none; background:rgba(0,0,0,0.5); padding:15px; border-radius:12px; border: 1px solid rgba(255,255,255,0.05); margin-bottom: 20px;">
+            <form method="POST" action="{{ url_for('tournaments.add_staff', tid=tournament.id) }}" style="display:flex; flex-direction:column; gap:10px;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="text" name="username" placeholder="Nume utilizator" required style="padding: 10px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: white; border-radius: 6px; outline: none;">
+              <select name="role" required style="padding: 10px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: white; border-radius: 6px; outline: none;">
+                <option value="moderator" style="background: #111;">Moderator</option>
+                <option value="caster" style="background: #111;">Caster</option>
+              </select>
+              <button type="submit" style="padding: 10px; background: var(--cyan); border: none; border-radius: 6px; color: black; font-weight: 800; cursor: pointer;">Adaugă</button>
+            </form>
+          </div>
+          {% endif %}
+
+          <div style="display: flex; flex-direction: column; gap: 15px;">
+            <!-- Creator -->
+            <div style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,229,255,0.05); padding: 10px 15px; border-radius: 12px; border: 1px solid rgba(0,229,255,0.1);">
+              <div style="display: flex; align-items: center; gap: 12px;">
+                <div style="width: 36px; height: 36px; border-radius: 50%; overflow: hidden; background: var(--cyan); display: grid; place-items: center;">
+                  {% if tournament.creator.avatar_file and tournament.creator.avatar_file != 'default_user.png' %}
+                    <img src="{{ url_for('static', filename='profile_pics/' + tournament.creator.avatar_file) }}" style="width: 100%; height: 100%; object-fit: cover;">
+                  {% else %}
+                    <span style="color: black; font-weight: 900; font-size: 16px;">{{ tournament.creator.username[0]|upper }}</span>
+                  {% endif %}
+                </div>
+                <div>
+                  <a href="{{ url_for('main.profile', username=tournament.creator.username) }}" style="color: white; text-decoration: none; font-weight: 800; font-size: 14px;">{{ tournament.creator.username }}</a>
+                  <div style="font-size: 11px; color: var(--cyan); text-transform: uppercase; font-weight: 700; letter-spacing: 1px;">Organizator</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Other Staff -->
+            {% for staff in tournament.staff_members %}
+            <div style="display: flex; align-items: center; justify-content: space-between; background: rgba(255,255,255,0.02); padding: 10px 15px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.05);">
+              <div style="display: flex; align-items: center; gap: 12px;">
+                <div style="width: 36px; height: 36px; border-radius: 50%; overflow: hidden; background: rgba(255,255,255,0.1); display: grid; place-items: center;">
+                  {% if staff.user.avatar_file and staff.user.avatar_file != 'default_user.png' %}
+                    <img src="{{ url_for('static', filename='profile_pics/' + staff.user.avatar_file) }}" style="width: 100%; height: 100%; object-fit: cover;">
+                  {% else %}
+                    <span style="color: white; font-weight: 900; font-size: 16px;">{{ staff.user.username[0]|upper }}</span>
+                  {% endif %}
+                </div>
+                <div>
+                  <a href="{{ url_for('main.profile', username=staff.user.username) }}" style="color: white; text-decoration: none; font-weight: 800; font-size: 14px;">{{ staff.user.username }}</a>
+                  <div style="font-size: 11px; color: var(--text3); text-transform: uppercase; font-weight: 700; letter-spacing: 1px;">{{ staff.role }}</div>
+                </div>
+              </div>
+              {% if current_user.is_authenticated and (current_user.is_admin or current_user.id == tournament.created_by) %}
+              <form method="POST" action="{{ url_for('tournaments.remove_staff', tid=tournament.id, staff_id=staff.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" style="background: none; border: none; color: #ef4444; cursor: pointer; padding: 5px;"><i class="fa-solid fa-xmark"></i></button>
+              </form>
+              {% endif %}
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+
+      </div>
+  </div>
+
+  <!-- TAB CONTENT: REGULAMENT -->
+  <div id="tab-regulament" class="tab-content" style="display: none;">
+    <div class="t-glass-panel" style="max-width: 800px; margin: 0 auto;">
+      <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 25px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 15px;">
+        <div style="width: 40px; height: 40px; background: rgba(255,255,255,0.05); border-radius: 10px; display: grid; place-items: center; color: white;"><i class="fa-solid fa-scale-balanced"></i></div>
+        <h2 style="font-size: 20px; font-weight: 900; color: white; text-transform: uppercase; margin: 0; letter-spacing: 1px;">Regulament Oficial</h2>
+      </div>
+      
+      {% if tournament.rules %}
+        <div style="color: var(--text2); line-height: 1.8; font-size: 15px; white-space: pre-line;">
+          {{ tournament.rules }}
+        </div>
+      {% else %}
+        <div style="text-align: center; padding: 40px 0; color: var(--text3);">
+          <i class="fa-solid fa-folder-open" style="font-size: 48px; margin-bottom: 15px; opacity: 0.5;"></i>
+          <p>Regulamentul nu a fost adăugat încă.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- TAB CONTENT: BR LEADERBOARD -->
+  {% if tournament.format == 'battle_royale' %}
+  <div id="tab-br_leaderboard" class="tab-content" style="display: none;">
+    <div class="t-glass-panel" style="margin-bottom: 30px; padding: 0; overflow: hidden;">
+      <div style="padding: 25px; border-bottom: 1px solid rgba(255,255,255,0.05);">
+        <h2 style="font-size: 20px; font-weight: 900; color: white; text-transform: uppercase; margin: 0; letter-spacing: 1px;"><i class="fa-solid fa-ranking-star" style="color: #ffd700; margin-right: 10px;"></i> Clasament Global S.U.P.E.R.</h2>
+      </div>
+      
+      <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; color: white; min-width: 800px;">
+          <thead>
+            <tr style="background: rgba(0,0,0,0.5); text-transform: uppercase; font-size: 11px; color: var(--text3); letter-spacing: 1px;">
+              <th style="padding: 15px; text-align: center; width: 60px;">Rank</th>
+              <th style="padding: 15px; text-align: left;">Participant</th>
+              <th style="padding: 15px; text-align: center; width: 100px;">Meciuri</th>
+              <th style="padding: 15px; text-align: center; width: 100px;">Kills</th>
+              <th style="padding: 15px; text-align: center; width: 100px;">WWCD</th>
+              <th style="padding: 15px; text-align: center; width: 100px;">Pct. Plasament</th>
+              <th style="padding: 15px; text-align: center; width: 120px; color: var(--cyan);">Total Puncte</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in br_standings %}
+            <tr style="border-bottom: 1px solid rgba(255,255,255,0.05); background: {% if loop.index <= 8 %}rgba(0,229,255,0.02){% else %}transparent{% endif %}; transition: background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.05)'" onmouseout="this.style.background='{% if loop.index <= 8 %}rgba(0,229,255,0.02){% else %}transparent{% endif %}'">
+              <td style="padding: 15px; text-align: center; font-weight: 900; font-size: 16px; color: {% if loop.index == 1 %}#ffd700{% elif loop.index == 2 %}silver{% elif loop.index == 3 %}#cd7f32{% else %}var(--text3){% endif %};">#{{ loop.index }}</td>
+              <td style="padding: 15px;">
+                {% if row.team %}
+                  <a href="{{ url_for('teams.detail', id=row.team.id) }}" style="color: white; text-decoration: none; font-weight: 800; display: flex; align-items: center; gap: 12px; font-size: 15px;">
+                    <img src="{{ url_for('static', filename='team_pics/' + (row.team.logo_file if row.team.logo_file != 'default_team.png' else 'default_team.png')) }}" style="width: 32px; height: 32px; border-radius: 6px; object-fit: cover;">
+                    {{ row.team.name }}
+                  </a>
+                {% elif row.user %}
+                  <a href="{{ url_for('main.profile', username=row.user.username) }}" style="color: white; text-decoration: none; font-weight: 800; display: flex; align-items: center; gap: 12px; font-size: 15px;">
+                    <img src="{{ url_for('static', filename='profile_pics/' + (row.user.avatar_file if row.user.avatar_file != 'default_user.png' else 'default_user.png')) }}" style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover;">
+                    {{ row.user.username }}
+                  </a>
+                {% endif %}
+              </td>
+              <td style="padding: 15px; text-align: center; color: var(--text2); font-weight: 600;">{{ row.matches_played }}</td>
+              <td style="padding: 15px; text-align: center; font-weight: 800; color: #ef4444;">{{ row.kills }}</td>
+              <td style="padding: 15px; text-align: center; font-weight: 900; color: #ffd700;">{{ row.wwcd }}</td>
+              <td style="padding: 15px; text-align: center; font-weight: 600; color: var(--text2);">{{ row.placement_points }}</td>
+              <td style="padding: 15px; text-align: center; font-weight: 900; color: var(--cyan); font-size: 18px; text-shadow: 0 0 10px rgba(0,229,255,0.3);">{{ row.total_points }}</td>
+            </tr>
+            {% endfor %}
+            {% if not br_standings %}
+            <tr>
+              <td colspan="7" style="padding: 40px; text-align: center; color: var(--text3);">Niciun meci jucat încă.</td>
+            </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Match List BR -->
+    <div class="t-glass-panel">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 25px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 15px;">
+        <h2 style="font-size: 20px; font-weight: 900; color: white; text-transform: uppercase; margin: 0; letter-spacing: 1px;"><i class="fa-solid fa-list-ol" style="margin-right: 10px;"></i> Istoric Meciuri</h2>
+      </div>
+      
+      <div style="display: grid; gap: 15px;">
+        {% for m in tournament.br_matches %}
+        <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.05); padding: 20px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; transition: all 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.05)'" onmouseout="this.style.background='rgba(0,0,0,0.3)'">
+          <div>
+            <div style="font-weight: 900; color: white; font-size: 16px; margin-bottom: 5px;">Meciul #{{ m.match_number }}</div>
+            <div style="font-size: 12px; font-weight: 800; color: var(--text3); text-transform: uppercase; letter-spacing: 1px;">{{ m.stage }} <span style="margin: 0 8px;">•</span> Harta: <span style="color: white;">{{ m.map_name }}</span></div>
+          </div>
+          
+          <div style="display: flex; align-items: center; gap: 20px;">
+            {% if m.status == 'finished' %}
+              <span class="t-badge t-badge-cyan"><i class="fa-solid fa-check"></i> Finalizat</span>
+            {% elif m.status == 'live' %}
+              <span class="t-badge t-badge-red"><i class="fa-solid fa-circle fa-fade"></i> LIVE</span>
+            {% else %}
+              <span class="t-badge"><i class="fa-solid fa-hourglass-half"></i> În așteptare</span>
+            {% endif %}
+            
+            <a href="{{ url_for('tournaments.br_match_detail', mid=m.id) }}" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: white; padding: 8px 16px; border-radius: 8px; font-size: 12px; font-weight: 800; text-transform: uppercase; text-decoration: none;">Detalii →</a>
+          </div>
+        </div>
+        {% endfor %}
+        {% if not tournament.br_matches.count() %}
+          <div style="text-align: center; padding: 20px; color: var(--text3);">
+            Meciurile vor apărea aici după ce administratorul apasă Start Turneu.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- TAB CONTENT: BRACKET -->
+  {% if tournament.format != 'battle_royale' %}
+  <div id="tab-bracket" class="tab-content" style="display: none;">
+    <div class="t-glass-panel" style="overflow-x: auto; padding-bottom: 40px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 15px;">
+        <h2 style="font-size: 20px; font-weight: 900; color: white; text-transform: uppercase; margin: 0; letter-spacing: 1px;"><i class="fa-solid fa-sitemap" style="margin-right: 10px;"></i> Bracket Final</h2>
+        <a href="{{ url_for('tournaments.bracket', tid=tournament.id) }}" style="background: linear-gradient(135deg, var(--cyan), #0077ff); color: white; padding: 8px 16px; border-radius: 8px; font-size: 12px; font-weight: 800; text-transform: uppercase; text-decoration: none; box-shadow: 0 5px 15px rgba(0,229,255,0.3);">Vezi Fullscreen ⤢</a>
+      </div>
+      
+      {% if rounds %}
+      <div style="display: flex; justify-content: center; min-width: max-content;">
+        {% for round_num, matches in (rounds.items()|sort)[-2:] %}
+        <div style="display: flex; flex-direction: column; justify-content: center; width: 280px; margin: 0 20px;">
+          <div style="text-align: center; margin-bottom: 20px;">
+            <div style="display: inline-block; background: rgba(0,229,255,0.1); border: 1px solid rgba(0,229,255,0.3); color: var(--cyan); padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px;">
+              {% if loop.last %}Marea Finală{% elif loop.revindex == 2 %}Semifinale{% else %}Runda {{ round_num }}{% endif %}
+            </div>
+          </div>
+          
+          <div style="display: flex; flex-direction: column; justify-content: space-around; flex: 1; gap: 30px;">
+            {% for match in matches %}
+            <div style="background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; overflow: hidden; position: relative; box-shadow: 0 10px 20px rgba(0,0,0,0.5);">
+              
+              <!-- Team 1 -->
+              <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 15px; border-bottom: 1px solid rgba(255,255,255,0.05); background: {% if (match.winner_id and match.winner_id == match.team1_id) or (match.winner_user_id and match.winner_user_id == match.user1_id) %}rgba(0,229,255,0.15){% else %}transparent{% endif %}; transition: background 0.2s;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  {% if tournament.type == 'solo' %}
+                    {% if match.user1 %}
+                      <div style="width: 24px; height: 24px; border-radius: 50%; background: #222; overflow: hidden;"><img src="{{ url_for('static', filename='profile_pics/' + (match.user1.avatar_file if match.user1.avatar_file != 'default_user.png' else 'default_user.png')) }}" style="width:100%; height:100%; object-fit:cover;"></div>
+                      <span style="font-size: 13px; font-weight: 800; color: white;">{{ match.user1.username }}</span>
+                    {% else %}
+                      <div style="width: 24px; height: 24px; border-radius: 50%; background: rgba(255,255,255,0.1);"></div>
+                      <span style="font-size: 13px; font-weight: 700; color: var(--text3);">TBD</span>
+                    {% endif %}
+                  {% else %}
+                    {% if match.team1 %}
+                      <div style="width: 24px; height: 24px; border-radius: 4px; background: #222; overflow: hidden;"><img src="{{ url_for('static', filename='team_pics/' + (match.team1.logo_file if match.team1.logo_file != 'default_team.png' else 'default_team.png')) }}" style="width:100%; height:100%; object-fit:cover;"></div>
+                      <span style="font-size: 13px; font-weight: 800; color: white;">{{ match.team1.name }}</span>
+                    {% else %}
+                      <div style="width: 24px; height: 24px; border-radius: 4px; background: rgba(255,255,255,0.1);"></div>
+                      <span style="font-size: 13px; font-weight: 700; color: var(--text3);">TBD</span>
+                    {% endif %}
+                  {% endif %}
+                </div>
+                <div style="font-weight: 900; font-size: 14px; color: {% if (match.winner_id and match.winner_id == match.team1_id) or (match.winner_user_id and match.winner_user_id == match.user1_id) %}var(--cyan){% else %}white{% endif %};">{{ match.score1 }}</div>
+              </div>
+
+              <!-- Team 2 -->
+              <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 15px; background: {% if (match.winner_id and match.winner_id == match.team2_id) or (match.winner_user_id and match.winner_user_id == match.user2_id) %}rgba(0,229,255,0.15){% else %}transparent{% endif %}; transition: background 0.2s;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  {% if tournament.type == 'solo' %}
+                    {% if match.user2 %}
+                      <div style="width: 24px; height: 24px; border-radius: 50%; background: #222; overflow: hidden;"><img src="{{ url_for('static', filename='profile_pics/' + (match.user2.avatar_file if match.user2.avatar_file != 'default_user.png' else 'default_user.png')) }}" style="width:100%; height:100%; object-fit:cover;"></div>
+                      <span style="font-size: 13px; font-weight: 800; color: white;">{{ match.user2.username }}</span>
+                    {% else %}
+                      <div style="width: 24px; height: 24px; border-radius: 50%; background: rgba(255,255,255,0.1);"></div>
+                      <span style="font-size: 13px; font-weight: 700; color: var(--text3);">TBD / BYE</span>
+                    {% endif %}
+                  {% else %}
+                    {% if match.team2 %}
+                      <div style="width: 24px; height: 24px; border-radius: 4px; background: #222; overflow: hidden;"><img src="{{ url_for('static', filename='team_pics/' + (match.team2.logo_file if match.team2.logo_file != 'default_team.png' else 'default_team.png')) }}" style="width:100%; height:100%; object-fit:cover;"></div>
+                      <span style="font-size: 13px; font-weight: 800; color: white;">{{ match.team2.name }}</span>
+                    {% else %}
+                      <div style="width: 24px; height: 24px; border-radius: 4px; background: rgba(255,255,255,0.1);"></div>
+                      <span style="font-size: 13px; font-weight: 700; color: var(--text3);">TBD / BYE</span>
+                    {% endif %}
+                  {% endif %}
+                </div>
+                <div style="font-weight: 900; font-size: 14px; color: {% if (match.winner_id and match.winner_id == match.team2_id) or (match.winner_user_id and match.winner_user_id == match.user2_id) %}var(--cyan){% else %}white{% endif %};">{{ match.score2 }}</div>
+              </div>
+
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        
+        {% if not loop.last %}
+          <div style="display: flex; align-items: center; color: var(--text3); font-size: 24px;"><i class="fa-solid fa-chevron-right"></i></div>
+        {% endif %}
+        
+        {% endfor %}
+      </div>
+      {% else %}
+        <div style="text-align: center; padding: 40px 0; color: var(--text3);">
+          <i class="fa-solid fa-sitemap" style="font-size: 48px; margin-bottom: 15px; opacity: 0.5;"></i>
+          <p>Bracket-ul va fi generat după terminarea înscrierilor.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- TAB CONTENT: CHAT -->
+  <div id="tab-chat" class="tab-content" style="display: none;">
+    <div class="t-glass-panel" style="max-width: 800px; margin: 0 auto; height: 600px; padding: 0; display: flex; flex-direction: column; overflow: hidden;">
+      <div style="padding: 20px; border-bottom: 1px solid rgba(255,255,255,0.05); background: rgba(0,0,0,0.3);">
+        <h2 style="font-size: 18px; font-weight: 900; color: white; text-transform: uppercase; margin: 0; letter-spacing: 1px;"><i class="fa-solid fa-comments" style="color: var(--cyan); margin-right: 10px;"></i> Chat Turneu</h2>
+      </div>
+      
+      <div id="chat-messages" style="flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px;">
+        {% for msg in tournament.messages %}
+          {% set is_mine = current_user.is_authenticated and msg.user_id == current_user.id %}
+          <div style="display: flex; gap: 10px; max-width: 80%; {% if is_mine %}align-self: flex-end; flex-direction: row-reverse;{% else %}align-self: flex-start;{% endif %}">
+            <div style="width: 32px; height: 32px; border-radius: 50%; overflow: hidden; flex-shrink: 0; background: #222;">
+              {% if msg.user.avatar_file and msg.user.avatar_file != 'default_user.png' %}
+                <img src="{{ url_for('static', filename='profile_pics/' + msg.user.avatar_file) }}" style="width: 100%; height: 100%; object-fit: cover;">
+              {% else %}
+                <div style="width: 100%; height: 100%; display: grid; place-items: center; color: white; font-weight: bold; font-size: 12px;">{{ msg.user.username[0]|upper }}</div>
+              {% endif %}
+            </div>
+            
+            <div style="display: flex; flex-direction: column; {% if is_mine %}align-items: flex-end;{% else %}align-items: flex-start;{% endif %}">
+              <div style="font-size: 11px; color: var(--text3); font-weight: 700; margin-bottom: 4px;">{{ msg.user.username }} • {{ msg.timestamp.strftime('%H:%M') }}</div>
+              <div style="padding: 10px 15px; border-radius: 12px; font-size: 14px; line-height: 1.5; {% if is_mine %}background: var(--cyan); color: #000; border-top-right-radius: 0;{% else %}background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: white; border-top-left-radius: 0;{% endif %}">
+                {{ msg.content }}
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+      {% if current_user.is_authenticated %}
+        <div style="padding: 20px; border-top: 1px solid rgba(255,255,255,0.05); background: rgba(0,0,0,0.3);">
+          <form id="chat-form" style="display: flex; gap: 10px;">
+            <input type="text" id="chat-input" placeholder="Scrie un mesaj..." style="flex: 1; padding: 14px 20px; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); color: white; border-radius: 12px; font-size: 14px; outline: none; transition: border-color 0.3s;" autocomplete="off">
+            <button type="submit" style="width: 48px; height: 48px; border-radius: 12px; background: linear-gradient(135deg, var(--cyan), #0077ff); border: none; color: white; display: grid; place-items: center; cursor: pointer; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'"><i class="fa-solid fa-paper-plane"></i></button>
+          </form>
+        </div>
+      {% else %}
+        <div style="padding: 20px; border-top: 1px solid rgba(255,255,255,0.05); background: rgba(0,0,0,0.3); text-align: center;">
+          <p style="color: var(--text3); font-size: 14px;">Trebuie să fii autentificat pentru a scrie pe chat.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Socket.IO Chat Script - Preserved -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+<script>
+  function switchTab(tabId, btnElement) {
+    document.querySelectorAll('.tab-content').forEach(c => c.style.display = 'none');
+    document.querySelectorAll('.t-tab-btn').forEach(b => b.classList.remove('active-tab'));
+    document.getElementById('tab-' + tabId).style.display = tabId === 'detalii' ? 'grid' : 'block';
+    btnElement.classList.add('active-tab');
+  }
+
+  // Auto-scroll chat
+  const chatMessages = document.getElementById('chat-messages');
+  if (chatMessages) {
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+
+  // Socket logic
+  {% if current_user.is_authenticated %}
+  const socket = io();
+  const room = 'tournament_{{ tournament.id }}';
+  
+  socket.on('connect', () => {
+      socket.emit('join', {room: room});
+  });
+
+  const chatForm = document.getElementById('chat-form');
+  if (chatForm) {
+      chatForm.onsubmit = function(e) {
+          e.preventDefault();
+          const input = document.getElementById('chat-input');
+          const msg = input.value.trim();
+          if (msg) {
+              socket.emit('send_tournament_message', {
+                  tournament_id: {{ tournament.id }},
+                  message: msg
+              });
+              input.value = '';
+          }
+      };
+  }
+
+  socket.on('receive_tournament_message', function(data) {
+      const isMine = data.user_id === {{ current_user.id }};
+      
+      const alignClass = isMine ? 'align-self: flex-end; flex-direction: row-reverse;' : 'align-self: flex-start;';
+      const alignItems = isMine ? 'align-items: flex-end;' : 'align-items: flex-start;';
+      const bgStyle = isMine ? 'background: var(--cyan); color: #000; border-top-right-radius: 0;' : 'background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: white; border-top-left-radius: 0;';
+      
+      const html = `
+        <div style="display: flex; gap: 10px; max-width: 80%; ${alignClass}">
+          <div style="width: 32px; height: 32px; border-radius: 50%; overflow: hidden; flex-shrink: 0; background: #222; display: grid; place-items: center; color: white; font-weight: bold; font-size: 12px;">
+             ${data.username[0].toUpperCase()}
+          </div>
+          
+          <div style="display: flex; flex-direction: column; ${alignItems}">
+            <div style="font-size: 11px; color: var(--text3); font-weight: 700; margin-bottom: 4px;">${data.username} • ACUM</div>
+            <div style="padding: 10px 15px; border-radius: 12px; font-size: 14px; line-height: 1.5; ${bgStyle}">
+              ${data.message}
+            </div>
+          </div>
+        </div>
+      `;
+      
+      if (chatMessages) {
+          chatMessages.insertAdjacentHTML('beforeend', html);
+          chatMessages.scrollTop = chatMessages.scrollHeight;
+      }
+  });
+  {% endif %}
+</script>
+{% endblock %}

@@ -1,0 +1,153 @@
+{% extends 'base.html' %}
+{% block title %}Turnee - GamePlus{% endblock %}
+{% block content %}
+
+<!-- Hero Header for Tournaments -->
+<div style="position: relative; height: 300px; display: flex; align-items: center; justify-content: center; overflow: hidden; margin-bottom: 40px; border-bottom: 1px solid rgba(255,255,255,0.05);">
+  <div style="position: absolute; inset: 0; background: url('https://images.unsplash.com/photo-1542751371-adc38448a05e?q=80&w=2000&auto=format&fit=crop') center/cover no-repeat; opacity: 0.3;"></div>
+  <div style="position: absolute; inset: 0; background: linear-gradient(to bottom, transparent, var(--bg));"></div>
+  
+  <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 600px; height: 600px; background: var(--cyan); filter: blur(200px); opacity: 0.15; border-radius: 50%; pointer-events: none;"></div>
+
+  <div style="position: relative; z-index: 1; text-align: center;">
+    <h1 style="font-size: 48px; font-weight: 900; color: white; text-transform: uppercase; letter-spacing: 2px; margin: 0 0 10px 0; text-shadow: 0 0 30px rgba(0,229,255,0.5);">Competiții <span style="color: var(--cyan);">GamePlus</span></h1>
+    <p style="font-size: 16px; color: var(--text3); max-width: 600px; margin: 0 auto; line-height: 1.5;">Găsește turneul perfect pentru echipa ta, concurează împotriva celor mai buni și câștigă premii reale.</p>
+  </div>
+</div>
+
+<div class="container" style="max-width: 1400px;">
+
+
+
+  {% if tournaments %}
+    <div class="tournaments-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 30px; margin-bottom: 60px;">
+      {% for t in tournaments %}
+      <a href="{{ url_for('tournaments.detail', tid=t.id) }}" style="display: flex; flex-direction: column; background: rgba(10, 10, 20, 0.8); border: 1px solid rgba(255,255,255,0.05); border-radius: 20px; overflow: hidden; text-decoration: none; transition: transform 0.3s, box-shadow 0.3s, border-color 0.3s;" onmouseover="this.style.transform='translateY(-5px)'; this.style.boxShadow='0 20px 40px rgba(0,0,0,0.8), 0 0 20px rgba(0,229,255,0.2)'; this.style.borderColor='rgba(0,229,255,0.3)';" onmouseout="this.style.transform='none'; this.style.boxShadow='none'; this.style.borderColor='rgba(255,255,255,0.05)';">
+        
+        <!-- Thumbnail / Banner -->
+        <div style="height: 180px; position: relative;">
+          <div style="position: absolute; inset: 0; background: url('{{ url_for('static', filename='tournament_pics/bgs/' + t.bg_file) if t.bg_file else 'https://images.unsplash.com/photo-1542751371-adc38448a05e?q=80&w=600&auto=format&fit=crop' }}') center/cover no-repeat;"></div>
+          <!-- Dark gradient overlay -->
+          <div style="position: absolute; inset: 0; background: linear-gradient(to top, rgba(10, 10, 20, 1) 0%, rgba(10, 10, 20, 0) 100%);"></div>
+          
+          <!-- Status Badge -->
+          <div style="position: absolute; top: 15px; right: 15px; z-index: 2;">
+            {% if t.status == 'registration' %}
+              <span style="background: rgba(16, 185, 129, 0.2); border: 1px solid #10b981; color: #10b981; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; backdrop-filter: blur(5px); box-shadow: 0 0 10px rgba(16,185,129,0.3);">Deschis</span>
+            {% elif t.status == 'ongoing' %}
+              <span style="background: rgba(0, 229, 255, 0.2); border: 1px solid var(--cyan); color: var(--cyan); padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; backdrop-filter: blur(5px); box-shadow: 0 0 10px rgba(0,229,255,0.3);">Live <span style="display:inline-block; width:6px; height:6px; background:var(--cyan); border-radius:50%; margin-left:4px; box-shadow:0 0 5px var(--cyan); animation: pulse 1s infinite alternate;"></span></span>
+            {% elif t.status == 'finished' %}
+              <span style="background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255,255,255,0.3); color: white; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; backdrop-filter: blur(5px);">Finalizat</span>
+            {% else %}
+              <span style="background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255,255,255,0.3); color: white; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; backdrop-filter: blur(5px);">{{ t.status }}</span>
+            {% endif %}
+          </div>
+          
+          <!-- Game Badge -->
+          <div style="position: absolute; top: 15px; left: 15px; z-index: 2; display: flex; gap: 8px;">
+            <span style="background: rgba(0, 0, 0, 0.6); border: 1px solid rgba(255,255,255,0.1); color: white; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; backdrop-filter: blur(5px);">{{ t.game.upper() }}</span>
+            <span style="background: rgba(0, 0, 0, 0.6); border: 1px solid rgba(255,255,255,0.1); color: white; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; backdrop-filter: blur(5px);"><i class="fa-solid {% if t.location_type == 'offline' %}fa-location-dot{% else %}fa-globe{% endif %}"></i> {{ 'LAN' if t.location_type == 'offline' else 'Online' }}</span>
+          </div>
+
+          <!-- Tournament Logo Overlap -->
+          <div style="position: absolute; bottom: -25px; left: 20px; width: 60px; height: 60px; border-radius: 12px; background: #050508; border: 2px solid rgba(255,255,255,0.1); display: grid; place-items: center; overflow: hidden; z-index: 3; box-shadow: 0 10px 20px rgba(0,0,0,0.5);">
+            {% if t.logo_file and t.logo_file != 'default_tournament.png' %}
+              <img src="{{ url_for('static', filename='tournament_pics/logos/' + t.logo_file) }}" loading="lazy" style="width: 100%; height: 100%; object-fit: cover;">
+            {% else %}
+              <div style="width: 100%; height: 100%; background: linear-gradient(135deg, #1f1f2e, #0a0a10); display: grid; place-items: center; font-size: 24px; color: var(--cyan);">
+                <i class="fa-solid fa-trophy"></i>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div style="padding: 40px 24px 24px 24px; flex: 1; display: flex; flex-direction: column;">
+          <h2 style="font-size: 20px; font-weight: 900; color: white; margin: 0 0 10px 0; line-height: 1.2;">{{ t.name }}</h2>
+          
+          {% if t.description %}
+            <p style="font-size: 13px; color: var(--text3); margin-bottom: 20px; line-height: 1.5; flex: 1;">
+              {{ t.description[:120] }}{% if t.description|length > 120 %}...{% endif %}
+            </p>
+          {% else %}
+            <div style="flex: 1;"></div> <!-- Spacer if no desc -->
+          {% endif %}
+
+          <div style="background: rgba(0,0,0,0.3); border-radius: 12px; padding: 15px; border: 1px solid rgba(255,255,255,0.02);">
+            
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+              <div>
+                <div style="font-size: 10px; font-weight: 800; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px;">Prize Pool</div>
+                <div style="font-size: 18px; font-weight: 900; color: #f59e0b; text-shadow: 0 0 10px rgba(245, 158, 11, 0.3);">
+                  {% if t.prize_pool and t.prize_pool != 'Fără premiu' and t.prize_pool != '0' %}
+                    <i class="fa-solid fa-coins"></i> {{ t.prize_pool }} {{ t.currency or 'MDL' }}
+                  {% else %}
+                    Fără premiu
+                  {% endif %}
+                </div>
+              </div>
+              <div style="text-align: right;">
+                <div style="font-size: 10px; font-weight: 800; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px;">Echipe</div>
+                <div style="font-size: 18px; font-weight: 900; color: white;">
+                  {{ t.participant_count() }} <span style="color: var(--text3); font-size: 14px;">/ {{ t.max_teams }}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Progress Bar -->
+            {% set fill_pct = (t.participant_count() / t.max_teams * 100) | int %}
+            <div style="height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; overflow: hidden; position: relative;">
+              <div style="position: absolute; top: 0; left: 0; height: 100%; width: {{ fill_pct }}%; background: {% if fill_pct >= 100 %}#ef4444{% else %}var(--cyan){% endif %}; box-shadow: 0 0 10px {% if fill_pct >= 100 %}#ef4444{% else %}var(--cyan){% endif %};"></div>
+            </div>
+            {% if fill_pct >= 100 and t.status == 'registration' %}
+              <div style="font-size: 10px; color: #ef4444; font-weight: 800; text-transform: uppercase; text-align: right; margin-top: 6px;">Echipe Complete</div>
+            {% endif %}
+
+          </div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if pagination and pagination.pages > 1 %}
+      <div style="display: flex; justify-content: center; gap: 8px; margin-top: -10px; margin-bottom: 60px;">
+        {% if pagination.has_prev %}
+          <a href="{{ url_for('tournaments.list_tournaments', page=pagination.prev_num, game=selected_game, status=selected_status) }}" style="padding: 10px 16px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: white; border-radius: 8px; font-size: 13px; font-weight: 800; text-decoration: none;">&laquo; Înapoi</a>
+        {% endif %}
+        
+        {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+          {% if page_num %}
+            {% if page_num == pagination.page %}
+              <span style="padding: 10px 16px; background: var(--cyan); border: 1px solid var(--cyan); color: #000; border-radius: 8px; font-size: 13px; font-weight: 900; box-shadow: 0 0 15px rgba(0,229,255,0.4);">{{ page_num }}</span>
+            {% else %}
+              <a href="{{ url_for('tournaments.list_tournaments', page=page_num, game=selected_game, status=selected_status) }}" style="padding: 10px 16px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: white; border-radius: 8px; font-size: 13px; font-weight: 800; text-decoration: none; transition: background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.1)'" onmouseout="this.style.background='rgba(255,255,255,0.05)'">{{ page_num }}</a>
+            {% endif %}
+          {% else %}
+            <span style="color: var(--text3); padding: 10px;">...</span>
+          {% endif %}
+        {% endfor %}
+        
+        {% if pagination.has_next %}
+          <a href="{{ url_for('tournaments.list_tournaments', page=pagination.next_num, game=selected_game, status=selected_status) }}" style="padding: 10px 16px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: white; border-radius: 8px; font-size: 13px; font-weight: 800; text-decoration: none;">Înainte &raquo;</a>
+        {% endif %}
+      </div>
+    {% endif %}
+
+  {% else %}
+    <div style="text-align: center; padding: 100px 20px; background: rgba(10, 10, 20, 0.6); border: 1px dashed rgba(255,255,255,0.1); border-radius: 20px; margin-bottom: 60px;">
+      <div style="font-size: 64px; margin-bottom: 20px; color: var(--text3); opacity: 0.5;"><i class="fa-solid fa-trophy"></i></div>
+      <h3 style="font-size: 24px; font-weight: 900; margin-bottom: 10px; color: white; text-transform: uppercase;">Niciun turneu găsit</h3>
+      <p style="color: var(--text3); font-size: 14px;">Încearcă să schimbi filtrele sau revino mai târziu pentru competiții noi.</p>
+    </div>
+  {% endif %}
+</div>
+
+<style>
+  @keyframes pulse {
+    from { opacity: 1; transform: scale(1); }
+    to { opacity: 0.5; transform: scale(1.5); }
+  }
+</style>
+{% endblock %}
+
+

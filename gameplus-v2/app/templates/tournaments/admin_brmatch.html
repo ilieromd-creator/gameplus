@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% block title %}Scor Meci - {{ tournament.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.admin-page { padding: 32px 0 80px; }
+.header { margin-bottom: 24px; }
+.header h1 { font-size: 24px; font-weight: 800; margin-bottom: 8px; }
+.back-link {
+  display: inline-flex; align-items: center; gap: 8px;
+  color: var(--text3); font-size: 14px; text-decoration: none; margin-bottom: 16px;
+}
+.back-link:hover { color: var(--cyan); }
+
+.score-container {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+}
+
+.score-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+.score-table th {
+    background: var(--bg3);
+    color: var(--text3);
+    font-size: 12px; font-weight: 700; text-transform: uppercase;
+    padding: 12px; text-align: left;
+    border-bottom: 1px solid var(--border);
+}
+.score-table td {
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+}
+.score-input {
+    background: var(--bg1);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text1);
+    padding: 8px 12px;
+    width: 100px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+}
+.score-input:focus {
+    border-color: var(--cyan);
+    outline: none;
+}
+.team-name { font-weight: 700; font-size: 15px; }
+
+.actions { margin-top: 24px; display: flex; justify-content: flex-end; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container admin-page">
+  <div class="header">
+    <a href="{{ url_for('tournaments.bracket', tid=tournament.id) }}" class="back-link">← Înapoi la clasament</a>
+    <h1>Introducere Scenariu Meci: {{ match.match_number }} ({% if match.group_name %}Grupa {{ match.group_name }}{% else %}{{ match.stage|replace('_', ' ')|title }}{% endif %})</h1>
+    <p style="color: var(--text3);">Completează locul ocupat (Placement) și numărul de Kills pentru fiecare echipă. Punctele se vor calcula automat conform regulamentului S.U.P.E.R.</p>
+  </div>
+
+  <div class="score-container">
+    <form method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div style="overflow-x: auto;">
+        <table class="score-table">
+          <thead>
+            <tr>
+              <th>Echipa</th>
+              <th>Placement (1-20)</th>
+              <th>Kills</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for score in match.scores %}
+            <tr>
+              <td>
+                <div class="team-name">{{ score.team.name if score.team else 'TBD' }}</div>
+              </td>
+              <td>
+                <input type="number" class="score-input" name="placement_{{ score.id }}" min="1" max="64" value="{{ score.placement if score.placement else '' }}" placeholder="Ex: 1">
+              </td>
+              <td>
+                <input type="number" class="score-input" name="kills_{{ score.id }}" min="0" value="{{ score.kills if score.kills else '0' }}">
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      
+      <div class="actions">
+        <button type="submit" class="btn btn-primary" style="padding: 12px 24px; font-size: 16px;">
+          <i class="fa-solid fa-save"></i> Salvează Rezultatele
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

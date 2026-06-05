@@ -1,0 +1,161 @@
+{% extends 'base.html' %}
+{% block title %}Editor BR · {{ game_info.name }}{% endblock %}
+{% block content %}
+<div class="container" style="max-width: 1000px; margin: 0 auto;">
+
+  <div style="display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:30px;">
+    <div>
+      <h1 style="font-size: 30px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; color: white; margin: 0;">
+        Editor Battle Royale <span style="color: var(--cyan);">{{ game_info.name }}</span>
+      </h1>
+      <p style="color: var(--text2); font-size: 14px; margin-top: 6px;">Plasament + kills per echipă/jucător. Punctele se calculează automat (plasament + kills) la salvare.</p>
+    </div>
+    <a href="{{ url_for('main.matches_game', game=game) }}" class="btn btn-ghost" style="border-radius:100px; border:1px solid rgba(255,255,255,0.1); padding:10px 18px; font-weight:700;">
+      <i class="fa-solid fa-arrow-left"></i> Înapoi la meciuri
+    </a>
+  </div>
+
+  <div id="editor-toast" style="position:fixed; top:20px; left:50%; transform:translateX(-50%); z-index:9999; display:none; padding:12px 22px; border-radius:100px; font-weight:800; box-shadow:0 8px 25px rgba(0,0,0,0.4);"></div>
+
+  <div style="background:rgba(0,229,255,0.05); border:1px solid rgba(0,229,255,0.15); border-radius:12px; padding:12px 16px; margin-bottom:24px; font-size:12px; color:var(--text2);">
+    <strong style="color:var(--cyan);">Puncte plasament:</strong>
+    {% for place, pts in points_map.items() %}<span style="display:inline-block; margin-right:10px;">#{{ place }} = {{ pts }}p</span>{% endfor %}
+    <span style="display:inline-block;">· restul = 0p · <strong style="color:white;">total = puncte plasament + kills</strong></span>
+  </div>
+
+  {% if not matches %}
+    <div style="background: rgba(10,10,20,0.4); border: 1px dashed rgba(255,255,255,0.1); border-radius: 16px; padding: 50px; text-align: center;">
+      <i class="fa-solid fa-circle-check" style="font-size:32px; color:rgba(255,255,255,0.2); margin-bottom:14px;"></i>
+      <p style="color: var(--text3); font-weight: 600; text-transform: uppercase; letter-spacing: 1px;">Niciun meci BR live sau programat pentru {{ game_info.name }}.</p>
+    </div>
+  {% endif %}
+
+  <div style="display:flex; flex-direction:column; gap:16px;">
+    {% for match in matches %}
+      <div class="glow-card" style="background: rgba(10,10,20,0.7); border:1px solid rgba(255,255,255,0.06); border-radius:16px; padding:20px 22px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:16px; flex-wrap:wrap;">
+          <div style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:1px; color:var(--text3);">
+            <a href="{{ url_for('tournaments.detail', tid=match.tournament.id) }}" style="color:inherit; text-decoration:none;">{{ match.tournament.name }}</a>
+            <span style="color:rgba(255,255,255,0.2); margin:0 6px;">·</span>
+            {% if match.group_name %}Grupa {{ match.group_name }} · {% endif %}Meci {{ match.match_number }}
+          </div>
+          {% if match.status == 'live' %}
+            <span style="background:rgba(255,0,85,0.12); color:#ff4da6; border:1px solid rgba(255,0,85,0.3); padding:3px 10px; border-radius:6px; font-size:10px; font-weight:800; text-transform:uppercase;">Live</span>
+          {% else %}
+            <span style="background:rgba(0,229,255,0.08); color:var(--cyan); border:1px solid rgba(0,229,255,0.25); padding:3px 10px; border-radius:6px; font-size:10px; font-weight:800; text-transform:uppercase;">Programat</span>
+          {% endif %}
+        </div>
+
+        <form class="br-editor-form" method="POST" action="{{ url_for('tournaments.br_update_score', mid=match.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px;">
+            <div>
+              <label style="font-size:10px; text-transform:uppercase; letter-spacing:1px; color:var(--text3); display:block; margin-bottom:6px;">Hartă</label>
+              <input type="text" name="map_name" value="{{ match.map_name or 'Erangel' }}"
+                     style="width:100%; background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.1); color:white; border-radius:11px; padding:9px;">
+            </div>
+            <div>
+              <label style="font-size:10px; text-transform:uppercase; letter-spacing:1px; color:var(--text3); display:block; margin-bottom:6px;">Status</label>
+              <select name="status" style="width:100%; background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.1); color:white; border-radius:11px; padding:9px; appearance:none; font-weight:700;">
+                <option value="pending" {% if match.status == 'pending' %}selected{% endif %}>Programat</option>
+                <option value="live" {% if match.status == 'live' %}selected{% endif %}>Live</option>
+                <option value="finished" {% if match.status == 'finished' %}selected{% endif %}>Finalizat</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="overflow-x:auto;">
+            <table class="br-table" style="width:100%; border-collapse:collapse; font-size:13px;">
+              <thead>
+                <tr style="color:var(--text3); text-transform:uppercase; font-size:10px; letter-spacing:1px;">
+                  <th style="text-align:left; padding:8px 6px;">Echipă / Jucător</th>
+                  <th style="width:90px; padding:8px 6px;">Plasament</th>
+                  <th style="width:90px; padding:8px 6px;">Kills</th>
+                  <th style="width:80px; text-align:right; padding:8px 6px;">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for score in match.scores %}
+                <tr class="br-row" style="border-top:1px solid rgba(255,255,255,0.05);">
+                  <td style="padding:9px 6px; font-weight:700;">
+                    {% if score.team %}<i class="fa-solid fa-users" style="color:#b066ff; margin-right:6px;"></i>{{ score.team.name }}
+                    {% elif score.user %}<i class="fa-solid fa-user" style="color:var(--cyan); margin-right:6px;"></i>{{ score.user.username }}
+                    {% else %}—{% endif %}
+                  </td>
+                  <td style="padding:9px 6px;">
+                    <input type="number" name="placement_{{ score.id }}" class="br-placement" min="1" value="{{ score.placement if score.placement else '' }}" placeholder="–"
+                           style="width:100%; background:rgba(0,0,0,0.5); border:1px solid rgba(0,229,255,0.2); color:white; border-radius:9px; padding:7px; text-align:center;">
+                  </td>
+                  <td style="padding:9px 6px;">
+                    <input type="number" name="kills_{{ score.id }}" class="br-kills" min="0" value="{{ score.kills or 0 }}"
+                           style="width:100%; background:rgba(0,0,0,0.5); border:1px solid rgba(255,100,0,0.2); color:white; border-radius:9px; padding:7px; text-align:center;">
+                  </td>
+                  <td class="br-total" style="padding:9px 6px; text-align:right; font-weight:900; color:var(--cyan); font-family:'JetBrains Mono', monospace;">{{ score.total_points or 0 }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
+          <div style="display:flex; gap:10px; align-items:center; margin-top:16px;">
+            <button type="submit" class="btn btn-primary" style="border-radius:100px; padding:10px 22px; font-weight:800; box-shadow:0 0 15px rgba(0,229,255,0.35);">
+              <i class="fa-solid fa-floppy-disk"></i> Salvează
+            </button>
+            <a href="{{ url_for('tournaments.br_match_detail', mid=match.id) }}" style="color:var(--text3); text-decoration:none; font-size:13px; font-weight:700;">Deschide meciul →</a>
+          </div>
+        </form>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+<script>
+var BR_POINTS = {{ points_map|tojson }};
+
+function showEditorToast(msg, ok) {
+  var t = document.getElementById('editor-toast');
+  t.textContent = msg;
+  t.style.background = ok ? 'var(--cyan)' : '#ff0055';
+  t.style.color = ok ? 'black' : 'white';
+  t.style.display = 'block';
+  setTimeout(function(){ t.style.display = 'none'; }, 2500);
+}
+
+document.querySelectorAll('.br-editor-form').forEach(function(form){
+  function recalc() {
+    form.querySelectorAll('.br-row').forEach(function(row){
+      var place = parseInt(row.querySelector('.br-placement').value, 10);
+      var kills = parseInt(row.querySelector('.br-kills').value, 10);
+      var pp = (!isNaN(place) && BR_POINTS[place]) ? BR_POINTS[place] : 0;
+      var k = isNaN(kills) ? 0 : kills;
+      row.querySelector('.br-total').textContent = pp + k;
+    });
+  }
+  form.querySelectorAll('.br-placement, .br-kills').forEach(function(i){ i.addEventListener('input', recalc); });
+
+  form.addEventListener('submit', async function(e){
+    e.preventDefault();
+    var btn = form.querySelector('button[type="submit"]');
+    var original = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Se salvează...';
+    try {
+      var resp = await fetch(form.action, { method:'POST', body:new FormData(form), headers:{'X-Requested-With':'XMLHttpRequest'} });
+      if (resp.ok) {
+        showEditorToast('Scoruri BR salvate!', true);
+        setTimeout(function(){ window.location.reload(); }, 900);
+      } else {
+        showEditorToast('Eroare ' + resp.status + ' la salvare.', false);
+        btn.disabled = false; btn.innerHTML = original;
+      }
+    } catch (err) {
+      showEditorToast('Eroare de rețea.', false);
+      btn.disabled = false; btn.innerHTML = original;
+    }
+  });
+
+  recalc();
+});
+</script>
+{% endblock %}

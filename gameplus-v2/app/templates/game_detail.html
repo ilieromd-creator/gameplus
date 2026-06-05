@@ -1,0 +1,335 @@
+{% extends 'base.html' %}
+{% block title %}{{ game_info.name }}{% endblock %}
+{% block content %}
+<style>
+  /* Premium Game Hero */
+  .game-hero {
+    position: relative;
+    width: 100%;
+    height: 350px;
+    border-radius: 24px;
+    overflow: hidden;
+    display: flex;
+    align-items: flex-end;
+    padding: 40px;
+    margin-bottom: 50px;
+    background: #05050a;
+    border: 1px solid rgba(255,255,255,0.05);
+  }
+  .game-hero::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background-image: var(--bg-image);
+    background-size: cover;
+    background-position: center;
+    opacity: 0.3;
+    z-index: 1;
+    filter: blur(8px);
+    transition: transform 10s ease;
+  }
+  .game-hero:hover::before {
+    transform: scale(1.05);
+  }
+  .game-hero::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: linear-gradient(to top, rgba(5,5,10,1) 0%, rgba(5,5,10,0.4) 60%, rgba(0,0,0,0) 100%);
+    z-index: 2;
+  }
+  .game-hero-content {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 30px;
+    width: 100%;
+  }
+  .game-hero-icon {
+    width: 120px;
+    height: 120px;
+    border-radius: 24px;
+    overflow: hidden;
+    background: #000;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.8), 0 0 20px var(--game-color, rgba(0,229,255,0.2));
+    border: 2px solid rgba(255,255,255,0.1);
+    flex-shrink: 0;
+  }
+  .game-hero-icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .game-hero-info {
+    flex: 1;
+  }
+  .game-hero-title {
+    font-size: 56px;
+    font-weight: 900;
+    color: white;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    text-shadow: 0 4px 10px rgba(0,0,0,0.8);
+    line-height: 1;
+  }
+  .game-hero-stats {
+    display: flex;
+    gap: 16px;
+  }
+  .game-hero-stat {
+    background: rgba(255,255,255,0.05);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.1);
+    padding: 12px 24px;
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+  }
+  .game-hero-stat-value {
+    font-size: 22px;
+    font-weight: 900;
+    color: var(--cyan);
+    margin-bottom: 2px;
+  }
+  .game-hero-stat-label {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  /* Teams CSS */
+  .teams-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 30px;
+  }
+  .team-card {
+    background: rgba(10, 10, 20, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 20px;
+    overflow: hidden;
+    backdrop-filter: blur(10px);
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex;
+    flex-direction: column;
+  }
+  .team-card:hover {
+    transform: translateY(-8px);
+    border-color: rgba(0, 229, 255, 0.3);
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5), 0 0 20px rgba(0, 229, 255, 0.1);
+  }
+  .team-card-banner {
+    height: 100px;
+    background: linear-gradient(135deg, rgba(0,229,255,0.2), rgba(0,0,0,0.8));
+    position: relative;
+  }
+  .team-card-logo-wrap {
+    position: absolute;
+    bottom: -30px;
+    left: 20px;
+    width: 70px;
+    height: 70px;
+    background: #111;
+    border-radius: 16px;
+    border: 2px solid rgba(255,255,255,0.1);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+  }
+  .team-card-logo-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .team-card-body {
+    padding: 40px 25px 25px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .team-card-title {
+    font-size: 1.25rem;
+    font-weight: 900;
+    color: white;
+    margin-bottom: 5px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .team-tag {
+    background: rgba(0,229,255,0.1);
+    color: var(--cyan);
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 900;
+  }
+  .team-meta {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 15px;
+  }
+  .team-meta span {
+    background: rgba(255,255,255,0.05);
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--text3);
+    text-transform: uppercase;
+  }
+  .team-desc {
+    font-size: 13px;
+    color: var(--text2);
+    line-height: 1.5;
+    margin-bottom: 20px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    flex: 1;
+  }
+  .btn-premium-action {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: white;
+    padding: 10px 16px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    text-align: center;
+    text-decoration: none;
+    transition: all 0.3s;
+    width: 100%;
+    display: block;
+  }
+  .btn-premium-action:hover {
+    background: rgba(0,229,255,0.1);
+    border-color: rgba(0,229,255,0.3);
+    color: var(--cyan);
+  }
+</style>
+
+<div class="container" style="padding-top:40px;padding-bottom:80px">
+  
+  <div class="game-hero" style="--game-color: {{ game_info.color }}; --bg-image: url('{{ url_for('static', filename='games/' ~ game ~ '.png') }}')">
+    <div class="game-hero-content">
+      <div class="game-hero-icon">
+        <img src="{{ url_for('static', filename='games/' ~ game ~ '.png') }}" alt="{{ game_info.name }}">
+      </div>
+      <div class="game-hero-info">
+        <h1 class="game-hero-title">{{ game_info.name }}</h1>
+        <div class="game-hero-stats">
+          <div class="game-hero-stat">
+            <span class="game-hero-stat-value">{{ tournaments|length }}</span>
+            <span class="game-hero-stat-label">Turnee</span>
+          </div>
+          <div class="game-hero-stat">
+            <span class="game-hero-stat-value">{{ teams|length }}</span>
+            <span class="game-hero-stat-label">Echipe</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Turnee -->
+  <div style="margin-top: 50px;">
+    <h2 style="color: white; font-size: 28px; font-weight: 900; margin-bottom: 30px; text-transform: uppercase; letter-spacing: 1px; display: flex; align-items: center;"><i class="fa-solid fa-trophy" style="color: #fbbf24; margin-right: 12px;"></i> Turnee {{ game_info.name }}</h2>
+    
+    {% if tournaments %}
+      <div class="grid-3">
+        {% for t in tournaments %}
+        <a href="{{ url_for('tournaments.detail', tid=t.id) }}" class="t-card">
+          <div class="t-card-header">
+            <div>
+              <div class="t-card-name">{{ t.name }}</div>
+              <div class="t-card-game">{{ t.game.upper() }}</div>
+            </div>
+            {% if t.status == 'registration' %}<span class="badge badge-green">Deschis</span>
+            {% elif t.status == 'ongoing' %}<span class="badge badge-cyan">Live</span>
+            {% elif t.status == 'finished' %}<span class="badge badge-purple">Final</span>
+            {% endif %}
+          </div>
+          <div class="t-card-body">
+            <div class="t-card-meta">
+              <div class="t-meta-item">
+                <span class="t-meta-label">💰 Premiu</span>
+                <span class="t-meta-value" style="color:var(--orange)">{{ t.prize_pool }} {{ t.currency or 'MDL' }}</span>
+              </div>
+              <div class="t-meta-item">
+                <span class="t-meta-label">👥 Echipe</span>
+                <span class="t-meta-value">{{ t.participant_count() }}/{{ t.max_teams }}</span>
+              </div>
+            </div>
+          </div>
+        </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div style="text-align:center;padding:40px;color:var(--text3); background: rgba(0,0,0,0.3); border-radius: 20px; border: 1px dashed rgba(255,255,255,0.08);">
+        <p style="margin: 0; font-size: 15px; font-weight: 600;">Niciun turneu de {{ game_info.name }} momentan. Revino curând!</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Echipe -->
+  <div style="margin-top: 60px;">
+    <h2 style="color: white; font-size: 28px; font-weight: 900; margin-bottom: 30px; text-transform: uppercase; letter-spacing: 1px; display: flex; align-items: center;"><i class="fa-solid fa-users" style="color: var(--cyan); margin-right: 12px;"></i> Echipe {{ game_info.name }}</h2>
+    
+    {% if teams %}
+      <div class="teams-grid">
+        {% for team in teams %}
+          <div class="team-card">
+            <div class="team-card-banner">
+              <div class="team-card-logo-wrap">
+                {% if team.logo_file and team.logo_file != 'default_team.png' %}
+                  <img src="{{ url_for('static', filename='team_pics/' + team.logo_file) }}" alt="{{ team.name }}">
+                {% else %}
+                  <span style="font-weight: 900; color: var(--cyan); font-size: 24px;">{{ team.name[:2]|upper }}</span>
+                {% endif %}
+              </div>
+              {% if team.is_verified %}
+                <div style="position: absolute; top: 15px; right: 15px; background: rgba(0,0,0,0.5); padding: 4px 8px; border-radius: 6px; backdrop-filter: blur(5px);">
+                  <i class="fa-solid fa-circle-check" style="color: var(--cyan); font-size: 16px;"></i>
+                </div>
+              {% endif %}
+            </div>
+            
+            <div class="team-card-body">
+              <div class="team-card-title">
+                <span class="team-tag">{{ team.tag }}</span>
+                {{ team.name }}
+              </div>
+              
+              <div class="team-meta">
+                <span><i class="fa-solid fa-gamepad"></i> {{ team.game.upper() }}</span>
+                <span><i class="fa-solid fa-users"></i> {{ team.members.count() }} Membri</span>
+              </div>
+              
+              <div class="team-desc">
+                {{ team.description or 'Nicio descriere disponibilă pentru această echipă.' }}
+              </div>
+              
+              <a href="{{ url_for('teams.detail', id=team.id) }}" class="btn-premium-action">Vezi Profilul</a>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div style="text-align:center;padding:40px;color:var(--text3); background: rgba(0,0,0,0.3); border-radius: 20px; border: 1px dashed rgba(255,255,255,0.08);">
+        <p style="margin: 0; font-size: 15px; font-weight: 600;">Nicio echipă de {{ game_info.name }} formată încă. Fii tu primul!</p>
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

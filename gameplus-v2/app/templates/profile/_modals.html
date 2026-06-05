@@ -1,0 +1,55 @@
+<!-- CHALLENGE MODAL -->
+<div id="challengeModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.8); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); z-index:2000; align-items:center; justify-content: center;">
+  <div style="background: rgba(15, 10, 12, 0.95); border: 1px solid rgba(255,0,85,0.5); width: 100%; max-width: 420px; padding: 40px; border-radius: 24px; box-shadow: 0 25px 50px rgba(0,0,0,0.9), inset 0 0 30px rgba(255,0,85,0.1); position: relative;">
+    <button onclick="document.getElementById('challengeModal').style.display='none'" style="position:absolute; top:20px; right:20px; color:var(--text3); font-size:24px; background:none; border:none; cursor:pointer; transition: color 0.2s;" onmouseover="this.style.color='white'" onmouseout="this.style.color='var(--text3)'">&times;</button>
+    
+    <div style="text-align: center; margin-bottom: 30px;">
+      <i class="fa-solid fa-crosshairs" style="font-size: 54px; color: #ff0055; margin-bottom: 15px; text-shadow: 0 0 25px rgba(255,0,85,0.6);"></i>
+      <h2 style="font-size:26px; font-weight:900; text-transform:uppercase; color:white; margin:0; letter-spacing:1px;">Provocare la Duel</h2>
+      <p style="color: var(--text3); font-size: 14px; margin-top: 8px;">Provoci pe <strong>@{{ profile_user.username }}</strong></p>
+    </div>
+    
+    <form method="POST" action="{{ url_for('main.send_challenge', user_id=profile_user.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      
+      <div style="margin-bottom: 20px;">
+        <label style="display: block; margin-bottom: 8px; font-size: 11px; font-weight: 800; text-transform: uppercase; color: var(--text2); letter-spacing: 1px;">Alege Jocul</label>
+        <select name="game" style="width: 100%; padding: 14px; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); color: white; border-radius: 12px; outline: none; font-size: 14px; appearance: none; cursor: pointer;" required>
+          <option value="" disabled selected>Selectează un joc...</option>
+          {% for key, game in games.items() %}
+            <option value="{{ key }}" style="background: #111;">{{ game.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div style="margin-bottom: 30px;">
+        <label style="display: block; margin-bottom: 8px; font-size: 11px; font-weight: 800; text-transform: uppercase; color: var(--text2); letter-spacing: 1px;">Mesaj (Opțional)</label>
+        <input type="text" name="message" placeholder="Ex: 1v1 pe mid!" style="width: 100%; padding: 14px; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); color: white; border-radius: 12px; outline: none; font-size: 14px;">
+      </div>
+
+      <button type="submit" class="btn-action btn-action-danger" style="width: 100%; justify-content: center; padding: 16px; font-size: 15px;">Trimite Provocarea <i class="fa-solid fa-bolt"></i></button>
+    </form>
+  </div>
+</div>
+
+<!-- Invite Modal -->
+<div id="inviteModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 9999; align-items: center; justify-content: center; backdrop-filter: blur(5px);">
+  <div style="background: var(--bg); border: 1px solid var(--border); border-radius: 16px; padding: 30px; width: 90%; max-width: 400px; position: relative;">
+    <button onclick="document.getElementById('inviteModal').style.display='none'" style="position: absolute; top: 15px; right: 15px; background: none; border: none; color: var(--text3); font-size: 20px; cursor: pointer;">
+      <i class="fa-solid fa-times"></i>
+    </button>
+    <h3 style="color: white; margin-top: 0; font-size: 20px; margin-bottom: 20px; text-align: center;">Alege Echipa</h3>
+    
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      {% for team in current_user_owned_teams %}
+        <form method="POST" action="{{ url_for('teams.invite_member', id=team.id) }}" style="margin: 0;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="username" value="{{ profile_user.username }}">
+          <button type="submit" style="width: 100%; background: rgba(255,165,0,0.1); border: 1px solid rgba(255,165,0,0.3); color: orange; padding: 12px; border-radius: 12px; font-weight: 800; cursor: pointer; text-transform: uppercase; font-size: 14px; transition: 0.2s;">
+            {{ team.name }}
+          </button>
+        </form>
+      {% endfor %}
+    </div>
+  </div>
+</div>

@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="shop-wrap">
+
+  <!-- HERO HEADER -->
+  <div class="shop-hero">
+    <div class="shop-hero-bg"></div>
+    <div class="shop-hero-content">
+      <div class="shop-hero-left">
+        <div class="shop-eyebrow"><i class="fa-solid fa-bolt"></i> Magazin GamePlus</div>
+        <h1 class="shop-title">Personalizează-ți<br><span>identitatea</span></h1>
+        <p class="shop-sub">Insigne, culori neon, fonturi, animații și rame — cheltuie-ți GP-urile pe cosmetice exclusive.</p>
+      </div>
+      <div class="shop-balance">
+        <div class="shop-balance-icon"><i class="fa-solid fa-coins"></i></div>
+        <div>
+          <div class="shop-balance-label">Balanța ta</div>
+          <div class="shop-balance-val">{{ current_user.coins or 0 }}<span>GP</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CATEGORII (BENTO GRID) -->
+  <div class="shop-grid">
+    {% for cat in categories %}
+      <a href="{{ url_for('shop.category', cat_id=cat.id) }}" class="cat-card {% if loop.index0 == 0 %}cat-card-featured{% endif %}" style="--cat: {{ cat.color }};">
+        <div class="cat-glow"></div>
+        <div class="cat-top">
+          <div class="cat-icon"><i class="fa-solid {{ cat.icon }}"></i></div>
+          {% if cat.owned > 0 %}
+            <div class="cat-owned"><i class="fa-solid fa-check"></i> {{ cat.owned }}/{{ cat.count }} deținute</div>
+          {% endif %}
+        </div>
+        <div class="cat-body">
+          <h3 class="cat-name">{{ cat.name }}</h3>
+          <div class="cat-meta">
+            <span class="cat-count">{{ cat.count }} articole</span>
+            {% if cat.min_price > 0 %}
+              <span class="cat-price">de la <strong>{{ cat.min_price }}</strong> GP</span>
+            {% endif %}
+          </div>
+        </div>
+        <div class="cat-cta">
+          Explorează <i class="fa-solid fa-arrow-right"></i>
+        </div>
+      </a>
+    {% endfor %}
+  </div>
+
+  <!-- ECHIPAMENT ACTIV (dezactivare) -->
+  {% set has_equipped = current_user.profile_color or current_user.profile_font or current_user.site_font or current_user.profile_animation or current_user.profile_frame or current_user.profile_banner_style or current_user.banner_frame %}
+  {% if has_equipped %}
+  <div class="shop-equipped">
+    <div class="shop-equipped-head">
+      <i class="fa-solid fa-sliders" style="color: var(--cyan);"></i> Cosmetice active
+      <span>Apasă pentru a dezactiva</span>
+    </div>
+    <div class="shop-equipped-list">
+      {% if current_user.profile_color %}
+      <form method="POST" action="{{ url_for('shop.unequip_color') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="unequip-chip"><i class="fa-solid fa-palette"></i> Culoare nume <i class="fa-solid fa-xmark"></i></button></form>
+      {% endif %}
+      {% if current_user.profile_font %}
+      <form method="POST" action="{{ url_for('shop.unequip_font') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="unequip-chip"><i class="fa-solid fa-font"></i> Font nume <i class="fa-solid fa-xmark"></i></button></form>
+      {% endif %}
+      {% if current_user.site_font %}
+      <form method="POST" action="{{ url_for('shop.unequip_site_font') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="unequip-chip"><i class="fa-solid fa-globe"></i> Font site <i class="fa-solid fa-xmark"></i></button></form>
+      {% endif %}
+      {% if current_user.profile_animation %}
+      <form method="POST" action="{{ url_for('shop.unequip_animation') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="unequip-chip"><i class="fa-solid fa-wand-magic-sparkles"></i> Animație <i class="fa-solid fa-xmark"></i></button></form>
+      {% endif %}
+      {% if current_user.profile_frame %}
+      <form method="POST" action="{{ url_for('shop.unequip_frame') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="unequip-chip"><i class="fa-solid fa-crop-simple"></i> Ramă profil <i class="fa-solid fa-xmark"></i></button></form>
+      {% endif %}
+      {% if current_user.profile_banner_style %}
+      <form method="POST" action="{{ url_for('shop.unequip_banner') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="unequip-chip"><i class="fa-solid fa-panorama"></i> Banner <i class="fa-solid fa-xmark"></i></button></form>
+      {% endif %}
+      {% if current_user.banner_frame %}
+      <form method="POST" action="{{ url_for('shop.unequip_banner_frame') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="unequip-chip"><i class="fa-solid fa-object-group"></i> Ramă banner <i class="fa-solid fa-xmark"></i></button></form>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+
+<style>
+.shop-wrap { max-width: 1100px; margin: 0 auto; padding: 30px 20px 80px; }
+
+/* HERO */
+.shop-hero { position: relative; border-radius: 28px; overflow: hidden; margin-bottom: 36px; border: 1px solid rgba(255,255,255,0.06); }
+.shop-hero-bg { position: absolute; inset: 0; background:
+    radial-gradient(circle at 15% 20%, rgba(0,229,255,0.18), transparent 45%),
+    radial-gradient(circle at 85% 80%, rgba(176,102,255,0.15), transparent 50%),
+    linear-gradient(135deg, #0d0d18 0%, #12121f 100%); }
+.shop-hero-content { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 30px; padding: 44px 40px; flex-wrap: wrap; }
+.shop-eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 2px; color: var(--cyan); margin-bottom: 16px; }
+.shop-title { font-size: 44px; font-weight: 900; line-height: 1.05; margin: 0; color: #fff; letter-spacing: -1px; }
+.shop-title span { background: linear-gradient(135deg, var(--cyan), #b066ff); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.shop-sub { color: var(--text3); font-size: 15px; margin: 16px 0 0; max-width: 420px; line-height: 1.6; }
+
+.shop-balance { display: flex; align-items: center; gap: 16px; background: rgba(0,0,0,0.4); backdrop-filter: blur(20px); border: 1px solid rgba(0,229,255,0.25); padding: 18px 28px; border-radius: 20px; box-shadow: 0 0 30px rgba(0,229,255,0.12); }
+.shop-balance-icon { width: 46px; height: 46px; border-radius: 14px; background: linear-gradient(135deg, var(--cyan), #0077ff); display: grid; place-items: center; color: #000; font-size: 20px; box-shadow: 0 0 18px rgba(0,229,255,0.5); }
+.shop-balance-label { color: var(--text3); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+.shop-balance-val { font-size: 28px; font-weight: 900; color: #fff; line-height: 1; margin-top: 2px; }
+.shop-balance-val span { color: var(--cyan); font-size: 15px; margin-left: 4px; }
+.shop-history-link { width: 40px; height: 40px; border-radius: 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); display: grid; place-items: center; color: var(--text2); font-size: 16px; text-decoration: none; transition: all 0.2s; margin-left: 4px; }
+.shop-history-link:hover { color: var(--cyan); border-color: rgba(0,229,255,0.4); background: rgba(0,229,255,0.08); }
+
+/* BENTO GRID */
+.shop-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.cat-card { position: relative; overflow: hidden; text-decoration: none; background: rgba(15,15,22,0.6); border: 1px solid rgba(255,255,255,0.06); border-radius: 22px; padding: 26px; display: flex; flex-direction: column; min-height: 200px; transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease; }
+.cat-card-featured { grid-column: span 2; }
+.cat-card:hover { transform: translateY(-6px); border-color: color-mix(in srgb, var(--cat) 50%, transparent); box-shadow: 0 18px 50px rgba(0,0,0,0.6), 0 0 30px color-mix(in srgb, var(--cat) 25%, transparent); }
+.cat-glow { position: absolute; top: -60px; right: -60px; width: 180px; height: 180px; background: var(--cat); opacity: 0.12; filter: blur(50px); border-radius: 50%; pointer-events: none; transition: opacity 0.25s; }
+.cat-card:hover .cat-glow { opacity: 0.22; }
+
+.cat-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: auto; }
+.cat-icon { width: 64px; height: 64px; border-radius: 18px; background: color-mix(in srgb, var(--cat) 12%, #000); border: 1px solid color-mix(in srgb, var(--cat) 35%, transparent); display: grid; place-items: center; font-size: 26px; color: var(--cat); box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
+.cat-card-featured .cat-icon { width: 76px; height: 76px; font-size: 32px; }
+.cat-owned { font-size: 11px; font-weight: 800; color: color-mix(in srgb, var(--cat) 80%, white); background: color-mix(in srgb, var(--cat) 14%, transparent); border: 1px solid color-mix(in srgb, var(--cat) 30%, transparent); padding: 5px 10px; border-radius: 100px; }
+
+.cat-body { margin-top: 24px; }
+.cat-name { font-size: 19px; font-weight: 800; color: #fff; margin: 0 0 10px; }
+.cat-card-featured .cat-name { font-size: 24px; }
+.cat-meta { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.cat-count { font-size: 12px; font-weight: 700; color: var(--text2); background: rgba(255,255,255,0.05); padding: 4px 10px; border-radius: 8px; }
+.cat-price { font-size: 13px; color: var(--text3); }
+.cat-price strong { color: var(--cat); font-weight: 800; }
+
+.cat-cta { display: flex; align-items: center; gap: 8px; margin-top: 18px; font-size: 13px; font-weight: 800; color: var(--cat); text-transform: uppercase; letter-spacing: 0.5px; }
+.cat-cta i { transition: transform 0.25s; }
+.cat-card:hover .cat-cta i { transform: translateX(5px); }
+
+/* EQUIPPED */
+.shop-equipped { margin-top: 40px; background: rgba(15,15,22,0.5); border: 1px solid rgba(255,255,255,0.06); border-radius: 22px; padding: 24px 28px; }
+.shop-equipped-head { font-size: 14px; font-weight: 800; color: #fff; text-transform: uppercase; letter-spacing: 1px; display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+.shop-equipped-head span { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: none; letter-spacing: 0; margin-left: auto; }
+.shop-equipped-list { display: flex; flex-wrap: wrap; gap: 10px; }
+.unequip-chip { display: inline-flex; align-items: center; gap: 8px; background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.25); color: #f87171; padding: 9px 16px; border-radius: 100px; font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.2s; }
+.unequip-chip:hover { background: rgba(239,68,68,0.18); border-color: rgba(239,68,68,0.5); }
+
+/* RESPONSIVE */
+@media (max-width: 820px) {
+  .shop-grid { grid-template-columns: repeat(2, 1fr); }
+  .cat-card-featured { grid-column: span 2; }
+  .shop-title { font-size: 34px; }
+}
+@media (max-width: 540px) {
+  .shop-grid { grid-template-columns: 1fr; }
+  .cat-card-featured { grid-column: span 1; }
+  .shop-hero-content { padding: 30px 24px; }
+}
+</style>
+{% endblock %}

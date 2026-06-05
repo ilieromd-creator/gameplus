@@ -1,0 +1,222 @@
+{% extends 'base.html' %}
+{% block title %}Fondează o Echipă{% endblock %}
+
+{% block extra_css %}
+<style>
+.create-wrap { max-width: 760px; margin: 0 auto; padding: 40px 20px 80px; }
+.create-head { text-align: center; margin-bottom: 36px; position: relative; }
+.create-head h1 { font-size: 2.6rem; font-weight: 900; text-transform: uppercase; letter-spacing: 2px; color: white; margin-bottom: 8px; }
+.create-head p { color: #888; font-size: 1.05rem; }
+.stepper { display: flex; align-items: center; justify-content: center; gap: 0; margin-bottom: 36px; }
+.step-item { display: flex; align-items: center; gap: 10px; }
+.step-num { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 0.9rem; background: rgba(255,255,255,0.08); color: #888; border: 1px solid rgba(255,255,255,0.1); transition: all 0.3s; }
+.step-item.active .step-num { background: var(--cyan); color: #000; border-color: var(--cyan); box-shadow: 0 0 16px rgba(0,229,255,0.4); }
+.step-item.done .step-num { background: #00ff66; color: #000; border-color: #00ff66; }
+.step-label { font-size: 0.85rem; font-weight: 700; color: #888; text-transform: uppercase; letter-spacing: 0.5px; }
+.step-item.active .step-label { color: white; }
+.step-line { width: 60px; height: 2px; background: rgba(255,255,255,0.1); margin: 0 16px; }
+.step-line.done { background: #00ff66; }
+.games-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+.game-card { background: rgba(20,20,31,0.7); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 20px 16px; text-align: center; cursor: pointer; transition: all 0.22s; position: relative; overflow: hidden; }
+.game-card:hover { transform: translateY(-4px); border-color: rgba(255,255,255,0.25); }
+.game-card.selected { border-color: var(--cyan); background: rgba(0,229,255,0.06); box-shadow: 0 0 20px rgba(0,229,255,0.15); }
+.game-card .gc-icon { font-size: 2rem; margin-bottom: 12px; display: block; }
+.game-card .gc-name { font-weight: 800; color: white; font-size: 0.95rem; margin-bottom: 6px; }
+.game-card .gc-roster { font-size: 0.72rem; font-weight: 700; color: #888; text-transform: uppercase; letter-spacing: 0.5px; background: rgba(255,255,255,0.05); padding: 3px 8px; border-radius: 6px; display: inline-block; }
+.game-card.selected .gc-roster { background: rgba(0,229,255,0.12); color: var(--cyan); }
+.game-card .gc-check { position: absolute; top: 10px; right: 10px; width: 22px; height: 22px; border-radius: 50%; background: var(--cyan); color: #000; display: none; place-items: center; font-size: 0.7rem; }
+.game-card.selected .gc-check { display: grid; }
+#step2 { display: none; }
+.form-section { background: rgba(20,20,31,0.7); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 28px; margin-bottom: 20px; }
+.fld { margin-bottom: 20px; }
+.fld label { display: block; font-size: 0.8rem; font-weight: 800; color: rgba(255,255,255,0.7); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+.fld label .req { color: var(--cyan); }
+.fld input, .fld textarea { width: 100%; padding: 14px 16px; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1); color: white; border-radius: 12px; font-size: 15px; outline: none; transition: all 0.3s; font-family: inherit; }
+.fld input:focus, .fld textarea:focus { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(0,229,255,0.1); }
+.fld input::placeholder, .fld textarea::placeholder { color: #555; }
+.roster-box { background: linear-gradient(135deg, rgba(0,229,255,0.06), rgba(0,119,255,0.04)); border: 1px solid rgba(0,229,255,0.2); border-radius: 14px; padding: 20px 22px; margin-bottom: 22px; }
+.roster-box .rb-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.roster-box .rb-game-icon { font-size: 1.4rem; color: var(--cyan); }
+.roster-box .rb-title { font-weight: 800; color: white; font-size: 1.05rem; }
+.roster-slots { display: flex; gap: 8px; flex-wrap: wrap; }
+.rslot { width: 42px; height: 42px; border-radius: 10px; display: grid; place-items: center; font-size: 1rem; border: 1px dashed rgba(255,255,255,0.2); }
+.rslot.starter { border-color: var(--cyan); color: var(--cyan); background: rgba(0,229,255,0.08); }
+.rslot.sub { border-color: orange; color: orange; background: rgba(255,165,0,0.08); }
+.rslot.leader { border-style: solid; }
+.roster-legend { display: flex; gap: 18px; margin-top: 14px; font-size: 0.8rem; }
+.roster-legend span { display: flex; align-items: center; gap: 6px; color: #aaa; }
+.roster-legend .dot { width: 10px; height: 10px; border-radius: 3px; }
+.btn-row { display: flex; gap: 12px; }
+.btn-back { flex: 0 0 auto; padding: 16px 24px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: white; border-radius: 12px; font-weight: 800; cursor: pointer; text-transform: uppercase; letter-spacing: 0.5px; }
+.btn-back:hover { background: rgba(255,255,255,0.1); }
+.btn-create { flex: 1; background: linear-gradient(135deg, #00e5ff, #0077ff); color: white; border: none; padding: 16px; border-radius: 12px; font-size: 16px; font-weight: 800; cursor: pointer; text-transform: uppercase; letter-spacing: 1px; box-shadow: 0 10px 25px rgba(0,229,255,0.4); transition: transform 0.2s, box-shadow 0.2s; display: flex; justify-content: center; align-items: center; gap: 10px; }
+.btn-create:hover { transform: translateY(-2px); box-shadow: 0 15px 35px rgba(0,229,255,0.6); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="create-wrap">
+  <div class="create-head">
+    <h1>Fondează o Echipă</h1>
+    <p>Alege disciplina, apoi configurează echipa</p>
+  </div>
+
+  <div class="stepper">
+    <div class="step-item active" id="stepper-1">
+      <div class="step-num">1</div>
+      <div class="step-label">Alege jocul</div>
+    </div>
+    <div class="step-line" id="stepperLine"></div>
+    <div class="step-item" id="stepper-2">
+      <div class="step-num">2</div>
+      <div class="step-label">Detalii echipă</div>
+    </div>
+  </div>
+
+  <form method="POST" action="{{ url_for('teams.create') }}" id="createForm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+    <input type="hidden" name="game" id="gameInput" value=""/>
+
+    <div id="step1">
+      <div class="games-grid">
+        {% for key, g in games.items() %}
+        <div class="game-card" data-game="{{ key }}"
+             data-name="{{ g.name }}"
+             data-icon="{{ g.icon }}"
+             data-color="{{ g.color }}"
+             data-starters="{{ g.starters }}"
+             data-subs="{{ g.subs }}"
+             onclick="selectGame(this)">
+          <div class="gc-check"><i class="fa-solid fa-check"></i></div>
+          <i class="{{ g.icon }} gc-icon" style="color: {{ g.color }};"></i>
+          <div class="gc-name">{{ g.name }}</div>
+          <span class="gc-roster">
+            {% if g.subs > 0 %}{{ g.starters }}+{{ g.subs }}{% elif g.starters == 1 %}1v1{% else %}{{ g.starters }} jucători{% endif %}
+          </span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div id="step2">
+      <div class="roster-box">
+        <div class="rb-head">
+          <i class="rb-game-icon" id="rosterIcon"></i>
+          <div>
+            <div class="rb-title" id="rosterGameName">—</div>
+            <div style="font-size:0.8rem;color:#888;" id="rosterDesc">—</div>
+          </div>
+        </div>
+        <div class="roster-slots" id="rosterSlots"></div>
+        <div class="roster-legend" id="rosterLegend">
+          <span><span class="dot" style="background:var(--cyan);"></span> Titular</span>
+          <span><span class="dot" style="background:orange;"></span> Rezervă</span>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div class="fld">
+          <label>Numele Echipei <span class="req">*</span></label>
+          <input type="text" name="name" placeholder="Ex: Natus Vincere" maxlength="80"/>
+        </div>
+        <div class="fld">
+          <label>Tag (Prescurtare) <span class="req">*</span></label>
+          <input type="text" name="tag" placeholder="Ex: NAVI" maxlength="10" style="text-transform: uppercase;"/>
+        </div>
+        <div class="fld">
+          <label>Scurtă Descriere</label>
+          <textarea name="description" rows="4" placeholder="Câteva cuvinte despre echipa ta, obiective, reguli..."></textarea>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="btn-back" onclick="backToStep1()"><i class="fa-solid fa-arrow-left"></i></button>
+        <button type="submit" class="btn-create"><i class="fa-solid fa-shield-halved"></i> Creează Echipa</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<script>
+let selectedGame = null;
+
+function selectGame(card) {
+  document.querySelectorAll('.game-card').forEach(c => c.classList.remove('selected'));
+  card.classList.add('selected');
+  selectedGame = {
+    key: card.dataset.game,
+    name: card.dataset.name,
+    icon: card.dataset.icon,
+    color: card.dataset.color,
+    starters: parseInt(card.dataset.starters),
+    subs: parseInt(card.dataset.subs),
+  };
+  document.getElementById('gameInput').value = selectedGame.key;
+  setTimeout(goToStep2, 250);
+}
+
+function goToStep2() {
+  if (!selectedGame) return;
+  document.getElementById('stepperLine').classList.add('done');
+  document.getElementById('stepper-1').classList.remove('active');
+  document.getElementById('stepper-1').classList.add('done');
+  document.getElementById('stepper-2').classList.add('active');
+
+  document.getElementById('rosterGameName').textContent = selectedGame.name;
+  const ricon = document.getElementById('rosterIcon');
+  ricon.className = selectedGame.icon + ' rb-game-icon';
+  ricon.style.color = selectedGame.color;
+
+  let descText;
+  if (selectedGame.subs > 0) {
+    descText = `Roster: ${selectedGame.starters} titulari + ${selectedGame.subs} rezerve`;
+  } else if (selectedGame.starters === 1) {
+    descText = 'Format individual (1v1)';
+  } else {
+    descText = `Roster: ${selectedGame.starters} jucători`;
+  }
+  document.getElementById('rosterDesc').textContent = descText;
+
+  const slots = document.getElementById('rosterSlots');
+  slots.innerHTML = '';
+  for (let i = 0; i < selectedGame.starters; i++) {
+    const s = document.createElement('div');
+    s.className = 'rslot starter' + (i === 0 ? ' leader' : '');
+    s.innerHTML = i === 0 ? '<i class="fa-solid fa-crown"></i>' : '<i class="fa-solid fa-user"></i>';
+    s.title = i === 0 ? 'Tu (fondator)' : 'Titular';
+    slots.appendChild(s);
+  }
+  for (let i = 0; i < selectedGame.subs; i++) {
+    const s = document.createElement('div');
+    s.className = 'rslot sub';
+    s.innerHTML = '<i class="fa-solid fa-rotate"></i>';
+    s.title = 'Rezervă';
+    slots.appendChild(s);
+  }
+  document.getElementById('rosterLegend').style.display = selectedGame.subs > 0 ? 'flex' : 'none';
+
+  document.getElementById('step1').style.display = 'none';
+  document.getElementById('step2').style.display = 'block';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function backToStep1() {
+  document.getElementById('stepperLine').classList.remove('done');
+  document.getElementById('stepper-1').classList.remove('done');
+  document.getElementById('stepper-1').classList.add('active');
+  document.getElementById('stepper-2').classList.remove('active');
+  document.getElementById('step2').style.display = 'none';
+  document.getElementById('step1').style.display = 'block';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+document.getElementById('createForm').addEventListener('submit', function(e) {
+  const name = this.querySelector('[name="name"]').value.trim();
+  const tag = this.querySelector('[name="tag"]').value.trim();
+  if (!selectedGame || !name || !tag) {
+    e.preventDefault();
+    alert('Completează numele și tag-ul echipei.');
+  }
+});
+</script>
+{% endblock %}

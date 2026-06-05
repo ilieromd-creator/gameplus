@@ -1,0 +1,240 @@
+{% extends 'base.html' %}
+{% block title %}Organizații Oficiale - GamePlus{% endblock %}
+{% block content %}
+
+<style>
+/* Premium Orgs Grid */
+.orgs-header {
+    margin-bottom: 50px;
+    position: relative;
+    padding: 60px 40px;
+    border-radius: 24px;
+    overflow: hidden;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(10, 10, 20, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(20px);
+}
+.orgs-header::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: url('https://images.unsplash.com/photo-1511512578047-dfb367046420?ixlib=rb-1.2.1&auto=format&fit=crop&w=2000&q=80') center/cover;
+    opacity: 0.2;
+    z-index: 0;
+}
+.orgs-header-content {
+    position: relative;
+    z-index: 1;
+}
+
+.orgs-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 30px;
+}
+
+.org-card {
+    background: rgba(10, 10, 20, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 20px;
+    overflow: hidden;
+    backdrop-filter: blur(10px);
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+    position: relative;
+}
+.org-card:hover {
+    transform: translateY(-8px);
+    border-color: rgba(176, 102, 255, 0.3);
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5), 0 0 20px rgba(176, 102, 255, 0.1);
+}
+
+.org-card-banner {
+    height: 120px;
+    background: linear-gradient(135deg, rgba(176, 102, 255, 0.2), rgba(0,0,0,0.8));
+    position: relative;
+}
+
+.org-card-logo-wrap {
+    position: absolute;
+    bottom: -35px;
+    left: 20px;
+    width: 80px;
+    height: 80px;
+    background: #111;
+    border-radius: 16px;
+    border: 2px solid rgba(255,255,255,0.1);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+}
+.org-card-logo-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 5px;
+}
+
+.org-card-body {
+    padding: 45px 20px 20px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.org-card-title {
+    font-size: 1.35rem;
+    font-weight: 900;
+    color: white;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.org-meta {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+.org-meta span {
+    background: rgba(255,255,255,0.05);
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--text3);
+    text-transform: uppercase;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.org-desc {
+    font-size: 14px;
+    color: var(--text2);
+    line-height: 1.5;
+    margin-bottom: 20px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    flex: 1;
+}
+
+.btn-org-action {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: white;
+    text-align: center;
+    padding: 12px;
+    border-radius: 10px;
+    font-weight: 800;
+    font-size: 13px;
+    text-transform: uppercase;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    display: block;
+}
+.org-card:hover .btn-org-action {
+    background: linear-gradient(135deg, #b066ff, #6a00ff);
+    border-color: transparent;
+    box-shadow: 0 5px 15px rgba(176, 102, 255, 0.3);
+}
+
+.create-org-btn {
+    background: linear-gradient(135deg, #b066ff, #6a00ff);
+    color: white;
+    padding: 16px 32px;
+    border-radius: 14px;
+    font-weight: 900;
+    font-size: 16px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 10px 25px rgba(176, 102, 255, 0.4);
+    transition: all 0.3s ease;
+}
+.create-org-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 15px 35px rgba(176, 102, 255, 0.6);
+}
+</style>
+
+<div class="container" style="padding-top: 40px; padding-bottom: 80px;">
+
+    <div class="orgs-header">
+        <div class="orgs-header-content">
+            <h1 style="font-size: 48px; font-weight: 900; color: white; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1px; text-shadow: 0 4px 20px rgba(0,0,0,0.8); display: flex; align-items: center; gap: 15px;">
+                <i class="fa-solid fa-building" style="color: #b066ff;"></i> Organizații
+            </h1>
+            <p style="color: var(--text2); font-size: 16px; max-width: 500px;">Descoperă entitățile majore din ecosistem, grupurile și francizele care controlează multiple echipe sub același steag.</p>
+        </div>
+        
+        <div class="orgs-header-content" style="text-align: right;">
+            {% if current_user.is_authenticated %}
+                <a href="{{ url_for('teams.create_org') }}" class="create-org-btn">
+                    <i class="fa-solid fa-plus"></i> Creează Organizație
+                </a>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if orgs %}
+        <div class="orgs-grid">
+            {% for org in orgs %}
+                <a href="{{ url_for('teams.org_detail', id=org.id) }}" class="org-card">
+                    <div class="org-card-banner">
+                        <div class="org-card-logo-wrap">
+                            {% if org.logo_file != 'default_org.png' %}
+                                <img src="{{ url_for('static', filename='org_pics/' + org.logo_file) }}" alt="{{ org.name }}">
+                            {% else %}
+                                <span style="font-weight: 900; color: #b066ff; font-size: 28px;">{{ org.name[:2]|upper }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="org-card-body">
+                        <div class="org-card-title">
+                            {{ org.name }}
+                        </div>
+                        
+                        <div class="org-meta">
+                            <span><i class="fa-solid fa-shield-halved" style="color: #b066ff;"></i> {{ org.teams.count() }} Echipe</span>
+                            <span><i class="fa-solid fa-user-tie" style="color: #00ff66;"></i> Fondator: {{ org.owner.username }}</span>
+                        </div>
+                        
+                        <div class="org-desc">
+                            {{ org.description or 'Această organizație nu a adăugat o descriere încă.' }}
+                        </div>
+                        
+                        <div class="btn-org-action">Vezi Profilul</div>
+                    </div>
+                </a>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div style="background: rgba(10,10,20,0.6); border: 1px dashed rgba(255,255,255,0.1); border-radius: 20px; padding: 80px 20px; text-align: center;">
+            <div style="display: inline-flex; justify-content: center; align-items: center; width: 80px; height: 80px; background: rgba(176, 102, 255, 0.1); border-radius: 20px; margin-bottom: 20px;">
+                <i class="fa-solid fa-building" style="font-size: 40px; color: #b066ff;"></i>
+            </div>
+            <h2 style="font-size: 24px; font-weight: 900; color: white; margin-bottom: 10px;">Nicio organizație fondată</h2>
+            <p style="color: var(--text2); font-size: 16px;">Fii primul care pune bazele unei francize și unește mai multe echipe pe platformă.</p>
+        </div>
+    {% endif %}
+
+</div>
+{% endblock %}

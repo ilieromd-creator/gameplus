@@ -1,0 +1,597 @@
+{% extends 'base.html' %}
+{% block title %}Detalii Meci{% endblock %}
+{% block content %}
+<div class="container" style="padding-top:40px;padding-bottom:80px;max-width:800px">
+  <div style="text-align: center; margin-bottom: 30px;">
+    <p style="color: var(--text3); font-size: 14px; text-transform: uppercase; letter-spacing: 1px;">
+      <a href="{{ url_for('tournaments.detail', tid=match.tournament.id) }}" style="color: inherit; text-decoration: none;">
+        {{ match.tournament.name }}
+      </a> 
+      Â· 
+      {% if match.round == 0 %}
+        Faza Grupelor (Grup {{ match.group_name }})
+      {% else %}
+        Runda {{ match.round }}
+      {% endif %}
+    </p>
+    <h1 class="page-title" style="margin-top: 5px;">
+      {% if match.tournament.type == 'solo' %}
+        {{ match.user1.username if match.user1 else 'TBD' }} vs {{ match.user2.username if match.user2 else 'TBD' }}
+      {% else %}
+        {{ match.team1.name if match.team1 else 'TBD' }} vs {{ match.team2.name if match.team2 else 'TBD' }}
+      {% endif %}
+    </h1>
+  </div>
+
+  <!-- Match Card -->
+  <div class="card" style="padding: 50px 30px; background: rgba(15, 15, 20, 0.6); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 32px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); position: relative; overflow: hidden;">
+    <!-- Ambient background glow -->
+    <div style="position: absolute; top: -50px; left: -50px; width: 200px; height: 200px; background: rgba(0, 229, 255, 0.1); filter: blur(60px); border-radius: 50%;"></div>
+    <div style="position: absolute; bottom: -50px; right: -50px; width: 200px; height: 200px; background: rgba(255, 100, 0, 0.1); filter: blur(60px); border-radius: 50%;"></div>
+
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; position: relative; z-index: 1;">
+      
+      <!-- Team/Player 1 -->
+      <div style="flex: 1; text-align: center; min-width: 150px;">
+        {% if match.tournament.type == 'solo' %}
+          {% if match.user1 %}
+            <a href="{{ url_for('main.profile', username=match.user1.username) }}" style="text-decoration: none; color: inherit;">
+              <div style="position: relative; display: inline-block;">
+                {% if match.user1.avatar_file != 'default_user.png' %}
+                  <img src="{{ url_for('static', filename='profile_pics/' + match.user1.avatar_file) }}" style="width: 120px; height: 120px; border-radius: 50%; object-fit: cover; border: 3px solid var(--cyan); box-shadow: 0 0 30px rgba(0, 229, 255, 0.3);">
+                {% else %}
+                  <div style="width: 120px; height: 120px; background: linear-gradient(135deg, rgba(0,229,255,0.1), rgba(0,229,255,0.05)); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 48px; color: var(--cyan); border: 3px solid var(--cyan); box-shadow: 0 0 30px rgba(0, 229, 255, 0.3);">
+                    {{ match.user1.username[0].upper() }}
+                  </div>
+                {% endif %}
+                <div style="position: absolute; bottom: 0; right: 0; background: var(--cyan); color: #000; font-size: 10px; font-weight: 900; padding: 4px 10px; border-radius: 100px; box-shadow: 0 0 10px rgba(0,229,255,0.5);">P1</div>
+              </div>
+              <h3 style="margin-top: 20px; font-size: 18px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px;">{{ match.user1.username }}</h3>
+            </a>
+          {% else %}
+            <div style="width: 120px; height: 120px; border-radius: 50%; background: rgba(255,255,255,0.02); border: 2px dashed rgba(255,255,255,0.1); margin: 0 auto; display: flex; align-items: center; justify-content: center; color: var(--text3); font-size: 24px; font-weight: 900;">?</div>
+            <h3 style="margin-top: 20px; color: var(--text3); font-size: 18px; font-weight: 800; text-transform: uppercase;">TBD</h3>
+          {% endif %}
+        {% else %}
+          {% if match.team1 %}
+            <a href="{{ url_for('teams.detail', id=match.team1.id) }}" style="text-decoration: none; color: inherit;">
+              <div style="position: relative; display: inline-block;">
+                {% if match.team1.logo_file %}
+                  <img src="{{ url_for('static', filename='team_pics/' + match.team1.logo_file) }}" style="width: 120px; height: 120px; border-radius: 50%; object-fit: cover; border: 3px solid var(--cyan); box-shadow: 0 0 30px rgba(0, 229, 255, 0.3);">
+                {% else %}
+                  <div style="width: 120px; height: 120px; border-radius: 50%; background: linear-gradient(135deg, rgba(0,229,255,0.1), rgba(0,229,255,0.05)); border: 3px solid var(--cyan); box-shadow: 0 0 30px rgba(0, 229, 255, 0.3); margin: 0 auto; display: flex; align-items: center; justify-content: center; font-size: 3rem; font-weight: 900; color: white;">
+                    {{ match.team1.name[:2]|upper }}
+                  </div>
+                {% endif %}
+                <div style="position: absolute; bottom: 0; right: 0; background: var(--cyan); color: #000; font-size: 10px; font-weight: 900; padding: 4px 10px; border-radius: 100px; box-shadow: 0 0 10px rgba(0,229,255,0.5);">ECHIPA 1</div>
+              </div>
+              <h3 style="margin-top: 20px; font-size: 18px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px;">{{ match.team1.name }}</h3>
+            </a>
+          {% else %}
+            <div style="width: 120px; height: 120px; border-radius: 50%; background: rgba(255,255,255,0.02); border: 2px dashed rgba(255,255,255,0.1); margin: 0 auto; display: flex; align-items: center; justify-content: center; color: var(--text3); font-size: 24px; font-weight: 900;">?</div>
+            <h3 style="margin-top: 20px; color: var(--text3); font-size: 18px; font-weight: 800; text-transform: uppercase;">TBD</h3>
+          {% endif %}
+        {% endif %}
+      </div>
+
+      <!-- Score / VS -->
+      <div style="text-align: center; min-width: 150px;">
+        {% if match.scheduled_at %}
+        <div style="margin-bottom: 15px; background: rgba(0,229,255,0.1); border: 1px solid rgba(0,229,255,0.2); padding: 6px 16px; border-radius: 100px; display: inline-block; box-shadow: 0 0 15px rgba(0,229,255,0.1);">
+          <i class="fa-regular fa-calendar" style="color: var(--cyan); margin-right: 8px;"></i>
+          <span style="color: var(--cyan); font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px;">{{ match.scheduled_at.strftime('%d %b %Y, %H:%M') }}</span>
+        </div>
+        {% endif %}
+        
+        {% if match.status == 'finished' %}
+          <div style="font-size: 4rem; font-weight: 900; font-family: 'Inter', sans-serif; letter-spacing: 2px; color: #fff; text-shadow: 0 0 30px rgba(255, 255, 255, 0.3);">
+            {{ match.score1 }} - {{ match.score2 }}
+          </div>
+          <span class="badge" style="background: rgba(52, 211, 153, 0.1); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.3); font-weight: 800; font-size: 11px; padding: 6px 12px; border-radius: 100px; text-transform: uppercase;">Finalizat</span>
+        {% elif match.status == 'live' %}
+          <div style="font-size: 4rem; font-weight: 900; font-family: 'Inter', sans-serif; letter-spacing: 2px; color: var(--orange); text-shadow: 0 0 30px rgba(255, 100, 0, 0.4);">
+            {{ match.score1 }} - {{ match.score2 }}
+          </div>
+          <span class="badge" style="background: rgba(255, 100, 0, 0.1); color: var(--orange); border: 1px solid rgba(255, 100, 0, 0.3); font-weight: 800; font-size: 11px; padding: 6px 12px; border-radius: 100px; text-transform: uppercase; animation: pulse 2s infinite;">â— LIVE</span>
+        {% else %}
+          <div style="font-size: 3rem; font-weight: 900; color: rgba(255,255,255,0.5); font-style: italic; margin-bottom: 15px;">VS</div>
+          <span class="badge" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: var(--text3); font-weight: 800; font-size: 11px; padding: 6px 12px; border-radius: 100px; text-transform: uppercase;">ÃŽn aÈ™teptare</span>
+        {% endif %}
+        
+        <!-- Map Scores (BO3, BO5, etc.) -->
+        {% if games_data and games_data|length > 0 %}
+        <div style="margin-top: 20px; display: flex; flex-direction: column; gap: 8px;">
+          {% for game in games_data %}
+          <div style="display: flex; justify-content: center; align-items: center; gap: 15px; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.05); padding: 8px 20px; border-radius: 100px; box-shadow: inset 0 2px 10px rgba(0,0,0,0.5);">
+            <span style="color: var(--text3); font-size: 10px; text-transform: uppercase; letter-spacing: 1px; font-weight: 800;">{{ game.map_name if game.map_name else 'Harta ' ~ game.map }}</span>
+            <span style="color: var(--cyan); font-weight: 900; font-size: 16px;">{{ game.score1 }}</span>
+            <span style="color: rgba(255,255,255,0.3); font-size: 12px;">-</span>
+            <span style="color: var(--orange); font-weight: 900; font-size: 16px;">{{ game.score2 }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+        
+        <!-- Buton Admin Editeaza Scor -->
+        {% if current_user.is_authenticated and current_user.is_admin %}
+          <div style="margin-top: 20px;">
+            <button onclick="openAdminScoreModal()" class="btn btn-sm btn-ghost-premium" style="padding: 8px 16px;">EditeazÄƒ Scorul</button>
+          </div>
+        {% endif %}
+
+        <!-- Buton Veto Hărți (meciuri pe echipe, cu map pool, neîncheiate) -->
+        {% if match.team1_id and match.team2_id and match.tournament.map_pool and match.status != 'finished' %}
+          <div style="margin-top: 16px;">
+            <a href="{{ url_for('tournaments.map_veto', mid=match.id) }}" class="btn btn-sm" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; background: linear-gradient(135deg, #f5a623, #ff8c00); color: #1a1a1a; border-radius: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; text-decoration: none;">
+              <i class="fa-solid fa-ban"></i> Veto Hărți
+            </a>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Team/Player 2 -->
+      <div style="flex: 1; text-align: center; min-width: 150px;">
+        {% if match.tournament.type == 'solo' %}
+          {% if match.user2 %}
+            <a href="{{ url_for('main.profile', username=match.user2.username) }}" style="text-decoration: none; color: inherit;">
+              <div style="position: relative; display: inline-block;">
+                {% if match.user2.avatar_file != 'default_user.png' %}
+                  <img src="{{ url_for('static', filename='profile_pics/' + match.user2.avatar_file) }}" style="width: 120px; height: 120px; border-radius: 50%; object-fit: cover; border: 3px solid var(--orange); box-shadow: 0 0 30px rgba(255, 100, 0, 0.3);">
+                {% else %}
+                  <div style="width: 120px; height: 120px; background: linear-gradient(135deg, rgba(255,100,0,0.1), rgba(255,100,0,0.05)); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 48px; color: var(--orange); border: 3px solid var(--orange); box-shadow: 0 0 30px rgba(255, 100, 0, 0.3);">
+                    {{ match.user2.username[0].upper() }}
+                  </div>
+                {% endif %}
+                <div style="position: absolute; bottom: 0; left: 0; background: var(--orange); color: #000; font-size: 10px; font-weight: 900; padding: 4px 10px; border-radius: 100px; box-shadow: 0 0 10px rgba(255, 100, 0, 0.5);">P2</div>
+              </div>
+              <h3 style="margin-top: 20px; font-size: 18px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px;">{{ match.user2.username }}</h3>
+            </a>
+          {% else %}
+            <div style="width: 120px; height: 120px; border-radius: 50%; background: rgba(255,255,255,0.02); border: 2px dashed rgba(255,255,255,0.1); margin: 0 auto; display: flex; align-items: center; justify-content: center; color: var(--text3); font-size: 24px; font-weight: 900;">?</div>
+            <h3 style="margin-top: 20px; color: var(--text3); font-size: 18px; font-weight: 800; text-transform: uppercase;">TBD</h3>
+          {% endif %}
+        {% else %}
+          {% if match.team2 %}
+            <a href="{{ url_for('teams.detail', id=match.team2.id) }}" style="text-decoration: none; color: inherit;">
+              <div style="position: relative; display: inline-block;">
+                {% if match.team2.logo_file %}
+                  <img src="{{ url_for('static', filename='team_pics/' + match.team2.logo_file) }}" style="width: 120px; height: 120px; border-radius: 50%; object-fit: cover; border: 3px solid var(--orange); box-shadow: 0 0 30px rgba(255, 100, 0, 0.3);">
+                {% else %}
+                  <div style="width: 120px; height: 120px; border-radius: 50%; background: linear-gradient(135deg, rgba(255,100,0,0.1), rgba(255,100,0,0.05)); border: 3px solid var(--orange); box-shadow: 0 0 30px rgba(255, 100, 0, 0.3); margin: 0 auto; display: flex; align-items: center; justify-content: center; font-size: 3rem; font-weight: 900; color: white;">
+                    {{ match.team2.name[:2]|upper }}
+                  </div>
+                {% endif %}
+                <div style="position: absolute; bottom: 0; left: 0; background: var(--orange); color: #000; font-size: 10px; font-weight: 900; padding: 4px 10px; border-radius: 100px; box-shadow: 0 0 10px rgba(255, 100, 0, 0.5);">ECHIPA 2</div>
+              </div>
+              <h3 style="margin-top: 20px; font-size: 18px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px;">{{ match.team2.name }}</h3>
+            </a>
+          {% else %}
+            <div style="width: 120px; height: 120px; border-radius: 50%; background: rgba(255,255,255,0.02); border: 2px dashed rgba(255,255,255,0.1); margin: 0 auto; display: flex; align-items: center; justify-content: center; color: var(--text3); font-size: 24px; font-weight: 900;">?</div>
+            <h3 style="margin-top: 20px; color: var(--text3); font-size: 18px; font-weight: 800; text-transform: uppercase;">TBD</h3>
+          {% endif %}
+        {% endif %}
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Stream Section -->
+  {% if match.stream_url %}
+  <div class="card" style="margin-top: 20px; padding: 0; overflow: hidden;">
+    <h2 class="card-title" style="padding: 20px 20px 10px; margin-bottom: 0;"><i class="fa-solid fa-tv"></i> Transmisiune Live</h2>
+    <div style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden;">
+      {% if 'twitch.tv' in match.stream_url %}
+        {% set channel = match.stream_url.split('/')[-1] %}
+        <iframe src="https://player.twitch.tv/?channel={{ channel }}&parent={{ request.host.split(':')[0] }}" frameborder="0" allowfullscreen="true" scrolling="no" height="100%" width="100%" style="position: absolute; top: 0; left: 0;"></iframe>
+      {% else %}
+        <iframe src="{{ match.stream_url }}" frameborder="0" allowfullscreen="true" height="100%" width="100%" style="position: absolute; top: 0; left: 0;"></iframe>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Voting Section -->
+  <div class="card" style="margin-top: 24px; background: rgba(15, 15, 20, 0.4); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 24px; position: relative; overflow: hidden;">
+    <div style="position: absolute; top: -50px; left: 50%; transform: translateX(-50%); width: 300px; height: 100px; background: rgba(0, 229, 255, 0.1); filter: blur(50px); border-radius: 50%; pointer-events: none;"></div>
+
+    <h2 class="card-title" style="margin-bottom:20px; font-size: 18px; text-align: center; text-transform: uppercase; letter-spacing: 2px;"><i class="fa-solid fa-coins" style="color: var(--cyan); margin-right: 8px;"></i> Pariuri & Pronosticuri</h2>
+    
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: 800;">
+      <span style="color: var(--cyan); font-size: 18px;">{{ percent1 }}%</span>
+      <span style="color: var(--text3); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px;"><i class="fa-solid fa-users"></i> {{ total_votes }} pariori</span>
+      <span style="color: var(--orange); font-size: 18px;">{{ percent2 }}%</span>
+    </div>
+    
+    <div style="height: 16px; background: rgba(0,0,0,0.6); border-radius: 100px; overflow: hidden; display: flex; margin-bottom: 30px; box-shadow: inset 0 3px 8px rgba(0,0,0,0.8), 0 0 0 1px rgba(255,255,255,0.05);">
+      <div style="width: {{ percent1 }}%; background: linear-gradient(90deg, #00b8d4, var(--cyan)); height: 100%; box-shadow: 0 0 15px var(--cyan); transition: width 1s ease-in-out;"></div>
+      <div style="width: {{ percent2 }}%; background: linear-gradient(90deg, #e65c00, var(--orange)); height: 100%; box-shadow: 0 0 15px var(--orange); transition: width 1s ease-in-out;"></div>
+    </div>
+    
+    {% if current_user.is_authenticated %}
+      {% if match.status != 'finished' %}
+        {% if user_vote %}
+          <div style="text-align: center; padding: 20px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); border-radius: 16px;">
+            <i class="fa-solid fa-circle-check" style="color: #34d399; font-size: 24px; margin-bottom: 10px;"></i>
+            <p style="color: white; font-weight: 700; margin: 0;">Ai pariat pe {% if user_vote == 1 %}{{ match.user1.username if match.tournament.type == 'solo' else match.team1.name }}{% else %}{{ match.user2.username if match.tournament.type == 'solo' else match.team2.name }}{% endif %}</p>
+            <p style="color: var(--text3); font-size: 12px; margin-top: 5px;">Așteaptă finalizarea meciului pentru a primi recompensa (x2).</p>
+          </div>
+        {% else %}
+          <div style="display: flex; gap: 20px; flex-wrap: wrap;" id="betting-buttons">
+            <button onclick="openBettingPanel(1, '{{ match.user1.username if match.tournament.type == 'solo' else match.team1.name }}')" class="btn-bet" style="flex: 1; min-width: 150px; background: rgba(0, 229, 255, 0.1); border: 1px solid rgba(0, 229, 255, 0.3); color: var(--cyan); border-radius: 16px; padding: 15px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; transition: all 0.3s; box-shadow: inset 0 0 20px rgba(0, 229, 255, 0.05);">
+              Pariază {{ match.user1.username if match.tournament.type == 'solo' else match.team1.name }}
+            </button>
+            <button onclick="openBettingPanel(2, '{{ match.user2.username if match.tournament.type == 'solo' else match.team2.name }}')" class="btn-bet" style="flex: 1; min-width: 150px; background: rgba(255, 100, 0, 0.1); border: 1px solid rgba(255, 100, 0, 0.3); color: var(--orange); border-radius: 16px; padding: 15px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; transition: all 0.3s; box-shadow: inset 0 0 20px rgba(255, 100, 0, 0.05);">
+              Pariază {{ match.user2.username if match.tournament.type == 'solo' else match.team2.name }}
+            </button>
+          </div>
+
+          <!-- Slide-down Betting Panel -->
+          <div id="betting-panel" style="display: none; margin-top: 20px; padding: 24px; background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; animation: slideDown 0.3s ease-out;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+              <span style="color: white; font-weight: 700;">Ales: <span id="bet-target-name" style="color: var(--cyan);">Nume</span></span>
+              <span style="color: var(--text3); font-size: 13px;">Balanță: <strong style="color: #ffcc00;">{{ current_user.coins or 0 }} GP</strong></span>
+            </div>
+            
+            <form method="POST" action="{{ url_for('tournaments.vote_match', mid=match.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+              <input type="hidden" name="vote_for" id="bet-vote-for" value="1">
+              
+              <div style="margin-bottom: 20px;">
+                <label style="color: var(--text3); font-size: 12px; text-transform: uppercase; letter-spacing: 1px; display: block; margin-bottom: 10px;">Suma de pariat (GP)</label>
+                <div style="display: flex; gap: 15px; align-items: center;">
+                  <input type="range" id="bet-slider" min="0" max="{{ current_user.coins or 0 }}" value="0" style="flex: 1; accent-color: var(--cyan);" oninput="updateBetAmount(this.value)">
+                  <input type="number" name="bet_amount" id="bet-amount-input" value="0" min="0" max="{{ current_user.coins or 0 }}" style="width: 80px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.2); color: #ffcc00; font-weight: 900; font-size: 16px; text-align: center; border-radius: 8px; padding: 8px;" oninput="updateBetSlider(this.value)">
+                </div>
+              </div>
+              
+              <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(52, 211, 153, 0.1); border: 1px dashed rgba(52, 211, 153, 0.3); padding: 12px 16px; border-radius: 12px; margin-bottom: 20px;">
+                <span style="color: var(--text3); font-size: 12px; font-weight: 600;">Câștig Potențial (x2)</span>
+                <span style="color: #34d399; font-weight: 900; font-size: 18px;"><span id="potential-win">0</span> GP</span>
+              </div>
+              
+              <div style="display: flex; gap: 10px;">
+                <button type="submit" class="submit-btn" style="flex: 1; border-radius: 100px; background: linear-gradient(135deg, #00b8d4, var(--cyan)); color: black; box-shadow: 0 0 20px rgba(0, 229, 255, 0.4);">Confirmă Pariul</button>
+                <button type="button" onclick="closeBettingPanel()" class="btn-ghost-premium" style="padding: 12px 20px; border-radius: 100px;">Anulează</button>
+              </div>
+            </form>
+          </div>
+        {% endif %}
+      {% else %}
+        <p style="text-align: center; color: var(--text3); font-weight: 600; padding: 20px; background: rgba(255,255,255,0.02); border-radius: 16px;">Votarea s-a încheiat.</p>
+      {% endif %}
+      <div style="margin-top: 24px; text-align: center;">
+        <button onclick="openReportModal()" class="btn btn-ghost btn-sm" style="color: var(--text3); font-size: 12px; text-transform: uppercase; letter-spacing: 1px;"><i class="fa-solid fa-flag" style="margin-right: 5px;"></i> Raportează</button>
+      </div>
+    {% else %}
+      <div style="text-align: center; padding: 30px; background: rgba(0,0,0,0.3); border-radius: 16px;">
+        <i class="fa-solid fa-lock" style="font-size: 24px; color: var(--text3); margin-bottom: 10px;"></i>
+        <p style="color: white; font-weight: 600; margin-bottom: 10px;">Autentifică-te pentru a paria</p>
+        <a href="{{ url_for('auth.login') }}" class="submit-btn" style="display: inline-block; width: auto; padding: 10px 24px; font-size: 13px; border-radius: 100px;">Intră în cont</a>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Chat Section (Node.js) -->
+  <div class="card" style="margin-top: 24px; background: rgba(15, 15, 20, 0.4); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 24px;">
+    <h2 class="card-title" style="margin-bottom:15px; font-size: 16px;"><i class="fa-solid fa-comment"></i> Chat Meci (Live)</h2>
+    
+    <div id="chat-messages" style="height: 250px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.05); border-radius: 16px; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px;">
+      <!-- Mesajele vor apÄƒrea aici -->
+      <div style="color: var(--text3); font-size: 12px; text-align: center; font-weight: 600;">Conectare la chat...</div>
+    </div>
+    
+    {% if current_user.is_authenticated %}
+      <div style="display: flex; gap: 10px;">
+        <input type="text" id="chat-input" placeholder="Scrie un mesaj..." style="flex: 1; padding: 12px 20px; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); color: white; border-radius: 100px; outline: none; transition: border-color 0.3s;">
+        <button id="send-btn" class="btn btn-primary" style="padding: 10px 24px; border-radius: 100px;">Trimite</button>
+      </div>
+    {% else %}
+      <p style="text-align: center; color: var(--text3); font-size: 13px;">Trebuie sÄƒ fii <a href="{{ url_for('auth.login') }}" style="color: var(--cyan); text-decoration: none; font-weight: 700;">autentificat</a> pentru a scrie Ã®n chat.</p>
+    {% endif %}
+  </div>
+
+  <!-- Report Modal -->
+  <div id="reportModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);z-index:3000;align-items:center;justify-content:center">
+    <div class="card" style="width:100%;max-width:400px;margin:20px;background:rgba(15,15,20,0.9);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);border:1px solid rgba(255,255,255,0.05);border-radius:32px;box-shadow:0 30px 60px rgba(0,0,0,0.8);position:relative;overflow:hidden;">
+      <div style="position: absolute; top: -50px; left: -50px; width: 150px; height: 150px; background: rgba(255, 50, 50, 0.15); filter: blur(50px); border-radius: 50%; pointer-events: none;"></div>
+      
+      <h3 style="font-size:18px;font-weight:800;margin-bottom:24px;position:relative;z-index:1;"><i class="fa-solid fa-triangle-exclamation" style="color:var(--red);margin-right:8px;"></i> RaporteazÄƒ Meciul</h3>
+      <form method="POST" action="{{ url_for('tournaments.report_match', mid=match.id) }}" style="position:relative;z-index:1;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <div class="form-group" style="margin-bottom: 15px;">
+          <label class="form-label" style="font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);">Motiv</label>
+          <select name="reason" class="form-control" style="background:rgba(0,0,0,0.5);border:1px solid rgba(255,255,255,0.1);color:white;border-radius:16px;padding:12px;appearance:none;" required>
+            <option value="scor_gresit">Scor GreÈ™it</option>
+            <option value="cheating">TriÈ™at / Cheating</option>
+            <option value="toxic">Comportament Toxic</option>
+            <option value="altul">Altul</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom: 24px;">
+          <label class="form-label" style="font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);">Descriere / Dovezi</label>
+          <textarea name="description" class="form-control" rows="4" placeholder="ExplicÄƒ ce s-a Ã®ntÃ¢mplat È™i adaugÄƒ link-uri cÄƒtre dovezi..." style="background:rgba(0,0,0,0.5);border:1px solid rgba(255,255,255,0.1);color:white;border-radius:16px;padding:12px;resize:vertical;" required></textarea>
+        </div>
+        <div style="display:flex;gap:12px">
+          <button type="submit" class="btn btn-primary" style="flex:1;border-radius:100px;background:var(--red);color:white;border:none;box-shadow:0 0 15px rgba(255,50,50,0.4);">Trimite Raport</button>
+          <button type="button" onclick="closeReportModal()" class="btn btn-ghost" style="flex:1;border-radius:100px;border:1px solid rgba(255,255,255,0.1);">AnuleazÄƒ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Admin Score Modal -->
+  {% if current_user.is_authenticated and current_user.is_admin %}
+  <div id="adminScoreModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);z-index:3000;align-items:center;justify-content:center">
+    <div class="card" style="width:100%;max-width:400px;margin:20px;background:rgba(15,15,20,0.9);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);border:1px solid rgba(255,255,255,0.05);border-radius:32px;box-shadow:0 30px 60px rgba(0,0,0,0.8);position:relative;overflow:hidden;">
+      <div style="position: absolute; top: -50px; right: -50px; width: 150px; height: 150px; background: rgba(0, 229, 255, 0.15); filter: blur(50px); border-radius: 50%; pointer-events: none;"></div>
+      
+      <h3 style="font-size:18px;font-weight:800;margin-bottom:24px;position:relative;z-index:1;"><i class="fa-solid fa-trophy" style="color:var(--cyan);margin-right:8px;"></i> EditeazÄƒ Scorul</h3>
+      <form method="POST" action="{{ url_for('tournaments.update_score', mid=match.id) }}" style="position:relative;z-index:1;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+          <div class="form-group">
+            <label class="form-label" style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);">Scor {{ match.user1.username if match.tournament.type == 'solo' else match.team1.name }}</label>
+            <input type="number" name="score1" class="form-control" value="{{ match.score1 }}" style="background:rgba(0,0,0,0.5);border:1px solid rgba(0,229,255,0.2);color:white;border-radius:16px;padding:12px;text-align:center;font-size:18px;font-weight:800;" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);">Scor {{ match.user2.username if match.tournament.type == 'solo' else match.team2.name }}</label>
+            <input type="number" name="score2" class="form-control" value="{{ match.score2 }}" style="background:rgba(0,0,0,0.5);border:1px solid rgba(255,100,0,0.2);color:white;border-radius:16px;padding:12px;text-align:center;font-size:18px;font-weight:800;" required>
+          </div>
+        </div>
+        
+        {% if match.tournament.best_of and match.tournament.best_of > 1 %}
+        <div style="margin-bottom: 20px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 15px;">
+          <label class="form-label" style="font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:15px;display:block;">Scoruri pe HÄƒrÈ›i (Best of {{ match.tournament.best_of }})</label>
+          {% if veto_maps and veto_maps|length > 0 %}
+          <div style="background:rgba(245,166,35,0.08);border:1px solid rgba(245,166,35,0.2);border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:11px;color:#f5a623;font-weight:700;">
+            <i class="fa-solid fa-circle-check"></i> Hărți stabilite prin veto
+          </div>
+          {% endif %}
+          {% for i in range(1, match.tournament.best_of + 1) %}
+          <div style="display: grid; grid-template-columns: auto 1fr 1fr; gap: 10px; align-items: center; margin-bottom: 10px;">
+            <span style="color:var(--text3);font-size:11px;font-weight:700;min-width:70px;">
+              {% if veto_maps and i <= veto_maps|length %}{{ veto_maps[i-1] }}{% else %}Harta {{ i }}{% endif %}
+            </span>
+            <input type="number" name="map_{{ i }}_score1" class="form-control" placeholder="Scor {{ match.user1.username if match.tournament.type == 'solo' else match.team1.name }}" style="background:rgba(0,0,0,0.5);border:1px solid rgba(0,229,255,0.2);color:white;border-radius:12px;padding:8px;text-align:center;font-size:14px;">
+            <input type="number" name="map_{{ i }}_score2" class="form-control" placeholder="Scor {{ match.user2.username if match.tournament.type == 'solo' else match.team2.name }}" style="background:rgba(0,0,0,0.5);border:1px solid rgba(255,100,0,0.2);color:white;border-radius:12px;padding:8px;text-align:center;font-size:14px;">
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+        
+        <div class="form-group" style="margin-bottom: 15px;">
+          <label class="form-label" style="font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);">Data È™i Ora Meciului</label>
+          <input type="datetime-local" name="scheduled_at" class="form-control" value="{{ match.scheduled_at.strftime('%Y-%m-%dT%H:%M') if match.scheduled_at else '' }}" style="background:rgba(0,0,0,0.5);border:1px solid rgba(255,255,255,0.1);color:white;border-radius:16px;padding:12px;font-weight:700;">
+        </div>
+
+        <div class="form-group" style="margin-bottom: 15px;">
+          <label class="form-label" style="font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);">CÃ¢È™tigÄƒtor</label>
+          <select name="winner_id" class="form-control" style="background:rgba(0,0,0,0.5);border:1px solid rgba(255,255,255,0.1);color:white;border-radius:16px;padding:12px;appearance:none;font-weight:700;">
+            <option value="">SelecteazÄƒ...</option>
+            {% if match.tournament.type == 'solo' %}
+              <option value="{{ match.user1_id }}" {% if match.winner_user_id == match.user1_id %}selected{% endif %}>{{ match.user1.username }}</option>
+              <option value="{{ match.user2_id }}" {% if match.winner_user_id == match.user2_id %}selected{% endif %}>{{ match.user2.username }}</option>
+            {% else %}
+              <option value="{{ match.team1_id }}" {% if match.winner_id == match.team1_id %}selected{% endif %}>{{ match.team1.name }}</option>
+              <option value="{{ match.team2_id }}" {% if match.winner_id == match.team2_id %}selected{% endif %}>{{ match.team2.name }}</option>
+            {% endif %}
+          </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 24px;">
+          <label class="form-label" style="font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);">Stream URL (OpÈ›ional)</label>
+          <input type="url" name="stream_url" class="form-control" value="{{ match.stream_url if match.stream_url else '' }}" placeholder="https://twitch.tv/..." style="background:rgba(0,0,0,0.5);border:1px solid rgba(255,255,255,0.1);color:white;border-radius:16px;padding:12px;">
+        </div>
+
+        <div style="display:flex;gap:12px">
+          <button type="submit" class="btn btn-primary" style="flex:1;border-radius:100px;box-shadow:0 0 15px rgba(0,229,255,0.4);">SalveazÄƒ</button>
+          <button type="button" onclick="closeAdminScoreModal()" class="btn btn-ghost" style="flex:1;border-radius:100px;border:1px solid rgba(255,255,255,0.1);">AnuleazÄƒ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 20px;">
+      <!-- LEFT COLUMN -->
+      <div>
+        <!-- SPONSORS -->
+        <div class="card">
+          <h2 class="card-title" style="margin-bottom:12px"><i class="fa-solid fa-handshake"></i> Parteneri & Sponsori</h2>
+          <div style="display: grid; grid-template-columns: 1fr; gap: 15px;">
+            {% if match.tournament.sponsor1_file %}
+              {% if match.tournament.sponsor1_link %}
+                <a href="{{ match.tournament.sponsor1_link }}" target="_blank" style="background: var(--bg-dark); height: 100px; display: flex; align-items: center; justify-content: center; overflow: hidden; text-decoration: none; cursor: pointer; transition: opacity 0.2s;" onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='1'">
+                  <img src="{{ url_for('static', filename='tournament_pics/sponsors/' + match.tournament.sponsor1_file) }}" style="max-height: 100%; max-width: 100%; object-fit: contain; border-radius: 0 !important;">
+                </a>
+              {% else %}
+                <div style="background: var(--bg-dark); height: 100px; display: flex; align-items: center; justify-content: center; overflow: hidden;">
+                  <img src="{{ url_for('static', filename='tournament_pics/sponsors/' + match.tournament.sponsor1_file) }}" style="max-height: 100%; max-width: 100%; object-fit: contain; border-radius: 0 !important;">
+                </div>
+              {% endif %}
+            {% else %}
+              <div style="background: var(--bg-dark); border: 2px dashed var(--border-color); height: 100px; display: flex; align-items: center; justify-content: center; color: var(--text3); font-weight: 600;">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 10px; opacity: 0.5;"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
+                SpaÈ›iu Sponsor 1
+              </div>
+            {% endif %}
+            
+            {% if match.tournament.sponsor2_file %}
+              {% if match.tournament.sponsor2_link %}
+                <a href="{{ match.tournament.sponsor2_link }}" target="_blank" style="background: var(--bg-dark); height: 100px; display: flex; align-items: center; justify-content: center; overflow: hidden; text-decoration: none; cursor: pointer; transition: opacity 0.2s;" onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='1'">
+                  <img src="{{ url_for('static', filename='tournament_pics/sponsors/' + match.tournament.sponsor2_file) }}" style="max-height: 100%; max-width: 100%; object-fit: contain; border-radius: 0 !important;">
+                </a>
+              {% else %}
+                <div style="background: var(--bg-dark); height: 100px; display: flex; align-items: center; justify-content: center; overflow: hidden;">
+                  <img src="{{ url_for('static', filename='tournament_pics/sponsors/' + match.tournament.sponsor2_file) }}" style="max-height: 100%; max-width: 100%; object-fit: contain; border-radius: 0 !important;">
+                </div>
+              {% endif %}
+            {% else %}
+              <div style="background: var(--bg-dark); border: 2px dashed var(--border-color); height: 100px; display: flex; align-items: center; justify-content: center; color: var(--text3); font-weight: 600;">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 10px; opacity: 0.5;"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+                SpaÈ›iu Sponsor 2
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN -->
+      <div>
+        <!-- STATS -->
+        <div class="card" style="margin-bottom:24px">
+          <h2 class="card-title" style="margin-bottom:20px"><i class="fa-solid fa-chart-simple"></i> Statistici Turneu</h2>
+          <div style="display:flex;flex-direction:column;gap:14px">
+            <div style="display:flex;justify-content:space-between">
+              <span style="color:var(--text2)">Premiu</span>
+              <span style="font-weight:700;color:var(--orange)">{{ match.tournament.prize_pool }} {{ match.tournament.currency or 'MDL' }}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between">
+              <span style="color:var(--text2)">Echipe</span>
+              <span style="font-weight:700">{{ match.tournament.participant_count() }}/{{ match.tournament.max_teams }}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between">
+              <span style="color:var(--text2)">Joc</span>
+              <span style="font-weight:700">{{ match.tournament.game.upper() }}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between">
+              <span style="color:var(--text2)">Format</span>
+              <span style="font-weight:700">Single Elim.</span>
+            </div>
+            {% if match.tournament.start_date %}
+            <div style="display:flex;justify-content:space-between">
+              <span style="color:var(--text2)">Data start</span>
+              <span style="font-weight:700">{{ match.tournament.start_date.strftime('%d.%m.%Y') }}</span>
+            </div>
+            {% endif %}
+          </div>
+          <div class="t-progress" style="margin-top:16px">
+            <div class="t-progress-bar">
+              <div class="t-progress-fill" style="width:{{ (match.tournament.participant_count()/match.tournament.max_teams*100)|int }}%"></div>
+            </div>
+          </div>
+        </div>
+
+
+      </div>
+    </div>
+
+</div>
+
+<style>
+@keyframes pulse {
+  0% { transform: scale(0.9); opacity: 1; }
+  50% { transform: scale(1.1); opacity: 0.5; }
+  100% { transform: scale(0.9); opacity: 1; }
+}
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.btn-bet:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.2);
+}
+</style>
+<!-- Socket.io Client -->
+<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+
+<script>
+  function openReportModal() {
+    document.getElementById('reportModal').style.display = 'flex';
+  }
+  function closeReportModal() {
+    document.getElementById('reportModal').style.display = 'none';
+  }
+  function openAdminScoreModal() {
+    document.getElementById('adminScoreModal').style.display = 'flex';
+  }
+  function closeAdminScoreModal() {
+    document.getElementById('adminScoreModal').style.display = 'none';
+  }
+
+  // Betting Panel Logic
+  function openBettingPanel(voteFor, name) {
+    document.getElementById('betting-buttons').style.display = 'none';
+    const panel = document.getElementById('betting-panel');
+    panel.style.display = 'block';
+    
+    document.getElementById('bet-vote-for').value = voteFor;
+    const targetName = document.getElementById('bet-target-name');
+    targetName.textContent = name;
+    
+    // Change accent color based on team
+    if(voteFor === 1) {
+      targetName.style.color = 'var(--cyan)';
+      document.getElementById('bet-slider').style.accentColor = 'var(--cyan)';
+    } else {
+      targetName.style.color = 'var(--orange)';
+      document.getElementById('bet-slider').style.accentColor = 'var(--orange)';
+    }
+  }
+
+  function closeBettingPanel() {
+    document.getElementById('betting-panel').style.display = 'none';
+    document.getElementById('betting-buttons').style.display = 'flex';
+  }
+
+  function updateBetAmount(val) {
+    document.getElementById('bet-amount-input').value = val;
+    document.getElementById('potential-win').textContent = (val * 2).toLocaleString();
+  }
+
+  function updateBetSlider(val) {
+    document.getElementById('bet-slider').value = val;
+    document.getElementById('potential-win').textContent = (val * 2).toLocaleString();
+  }
+
+  // Conectare la serverul de chat (Python / Flask-SocketIO)
+  const socket = io();
+  const matchId = "{{ match.id }}";
+  const username = "{{ current_user.username if current_user.is_authenticated else 'Anonim' }}";
+
+  // IntrÄƒm Ã®n camera meciului
+  socket.emit('joinMatch', matchId);
+
+  // CÃ¢nd primim un mesaj nou
+  socket.on('newMessage', (data) => {
+    const chatMessages = document.getElementById('chat-messages');
+    
+    // Stergem mesajul de "conectare" dacÄƒ existÄƒ
+    if (chatMessages.children.length === 1 && chatMessages.children[0].innerText === "Conectare la chat...") {
+      chatMessages.innerHTML = '';
+    }
+    
+    const messageDiv = document.createElement('div');
+    messageDiv.style.fontSize = '14px';
+    messageDiv.innerHTML = `<strong style="color: #00e5ff;">${data.username}:</strong> <span style="color: #fff;">${data.message}</span>`;
+    
+    chatMessages.appendChild(messageDiv);
+    chatMessages.scrollTop = chatMessages.scrollHeight; // Scroll jos
+  });
+
+  // Trimitere mesaj
+  const sendBtn = document.getElementById('send-btn');
+  const chatInput = document.getElementById('chat-input');
+
+  if (sendBtn && chatInput) {
+    sendBtn.addEventListener('click', () => {
+      const message = chatInput.value.trim();
+      if (message) {
+        socket.emit('sendMessage', {
+          matchId: matchId,
+          username: username,
+          message: message
+        });
+        chatInput.value = '';
+      }
+    });
+
+    chatInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        sendBtn.click();
+      }
+    });
+  }
+</script>
+{% endblock %}

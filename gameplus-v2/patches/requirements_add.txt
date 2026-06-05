@@ -1,0 +1,9 @@
+Adaugă în `requirements.txt` (sau instalează cu pip):
+
+Flask-Caching>=2.0
+redis>=4.0
+
+Opțional pentru CI/Dev:
+alembic
+playwright
+pytest

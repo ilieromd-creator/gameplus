@@ -1,0 +1,26 @@
+[
+  {
+    "name": "MOLDCELL",
+    "url": "https://moldcell.md/rom/private",
+    "icon": "",
+    "logo": "83d31fa8b8b2885e.png"
+  },
+  {
+    "name": "LOGITECH G",
+    "url": "https://logitechg.com",
+    "icon": "🖱️",
+    "logo": ""
+  },
+  {
+    "name": "ASUS ROG",
+    "url": "https://rog.asus.com",
+    "icon": "💻",
+    "logo": ""
+  },
+  {
+    "name": "MOLDCENTER",
+    "url": "#",
+    "icon": "🚀",
+    "logo": ""
+  }
+]

@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% block title %}Intră în cont - GamePlus{% endblock %}
+{% block content %}
+<div style="min-height: 85vh; display: flex; align-items: center; justify-content: center; padding: 40px 20px; position: relative;">
+  
+  <!-- Glowing orbs in background -->
+  <div style="position: absolute; top: 20%; left: 30%; width: 300px; height: 300px; background: var(--cyan); filter: blur(150px); opacity: 0.15; z-index: 0; pointer-events: none; border-radius: 50%;"></div>
+  <div style="position: absolute; bottom: 20%; right: 30%; width: 300px; height: 300px; background: #ff0055; filter: blur(150px); opacity: 0.1; z-index: 0; pointer-events: none; border-radius: 50%;"></div>
+
+  <div style="width: 100%; max-width: 450px; position: relative; z-index: 1;">
+    
+    <div style="background: rgba(10, 10, 20, 0.6); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 24px; padding: 40px; box-shadow: 0 20px 50px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(0,229,255,0.1); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); overflow: hidden; position: relative;">
+      
+      <!-- Top highlight -->
+      <div style="position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--cyan), transparent); opacity: 0.7;"></div>
+
+      <div style="text-align: center; margin-bottom: 30px;">
+        <div style="font-size: 42px; font-weight: 900; color: var(--cyan); margin-bottom: 10px; text-shadow: 0 0 20px rgba(0, 229, 255, 0.5);">G+</div>
+        <h1 style="font-size: 28px; font-weight: 900; color: white; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 1px;">Bun venit înapoi</h1>
+        <p style="color: var(--text3); font-size: 14px;">Conectează-te pentru a continua aventura.</p>
+      </div>
+
+      <form method="POST" action="{{ url_for('auth.login') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        
+        <div style="margin-bottom: 20px;">
+          <label style="display: block; font-size: 12px; font-weight: 800; color: var(--text2); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;">Username</label>
+          <div style="position: relative;">
+            <div style="position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--text3);"><i class="fa-solid fa-user"></i></div>
+            <input name="username" type="text" placeholder="Username-ul tău" required autocomplete="username"
+                   style="width: 100%; padding: 14px 16px 14px 45px; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); color: white; border-radius: 12px; font-size: 14px; outline: none; transition: all 0.3s;"
+                   onfocus="this.style.borderColor='var(--cyan)'; this.style.boxShadow='0 0 15px rgba(0,229,255,0.2)';" onblur="this.style.borderColor='rgba(255,255,255,0.1)'; this.style.boxShadow='none';">
+          </div>
+        </div>
+
+        <div style="margin-bottom: 24px;">
+          <label style="display: block; font-size: 12px; font-weight: 800; color: var(--text2); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;">Parolă</label>
+          <div style="position: relative;">
+            <div style="position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--text3);"><i class="fa-solid fa-lock"></i></div>
+            <input name="password" type="password" placeholder="••••••••" required autocomplete="current-password"
+                   style="width: 100%; padding: 14px 16px 14px 45px; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); color: white; border-radius: 12px; font-size: 14px; outline: none; transition: all 0.3s;"
+                   onfocus="this.style.borderColor='var(--cyan)'; this.style.boxShadow='0 0 15px rgba(0,229,255,0.2)';" onblur="this.style.borderColor='rgba(255,255,255,0.1)'; this.style.boxShadow='none';">
+          </div>
+          <!-- <div style="text-align: right; margin-top: 8px;">
+            <a href="#" style="color: var(--cyan); font-size: 12px; text-decoration: none;">Ai uitat parola?</a>
+          </div> -->
+        </div>
+
+        <button type="submit" style="width: 100%; background: linear-gradient(135deg, #00e5ff, #0077ff); color: white; border: none; padding: 14px; border-radius: 12px; font-size: 15px; font-weight: 800; cursor: pointer; text-transform: uppercase; letter-spacing: 1px; box-shadow: 0 10px 25px rgba(0, 229, 255, 0.4); transition: transform 0.2s, box-shadow 0.2s; display: flex; justify-content: center; align-items: center; gap: 8px;" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 15px 35px rgba(0, 229, 255, 0.6)';" onmouseout="this.style.transform='none'; this.style.boxShadow='0 10px 25px rgba(0, 229, 255, 0.4)';">
+          Intră în cont <i class="fa-solid fa-arrow-right-to-bracket"></i>
+        </button>
+        
+        <div style="display: flex; align-items: center; justify-content: center; margin: 24px 0; position: relative;">
+          <div style="position: absolute; left: 0; right: 0; height: 1px; background: rgba(255,255,255,0.1);"></div>
+          <span style="background: rgba(10, 10, 20, 1); padding: 0 15px; color: var(--text3); font-size: 12px; text-transform: uppercase; letter-spacing: 1px; position: relative; z-index: 1;">Sau</span>
+        </div>
+
+        <a href="{{ url_for('auth.discord_login') }}" style="width: 100%; background: rgba(88, 101, 242, 0.1); border: 1px solid rgba(88, 101, 242, 0.3); color: #5865F2; padding: 14px; border-radius: 12px; font-size: 15px; font-weight: 800; text-transform: uppercase; text-decoration: none; display: flex; justify-content: center; align-items: center; gap: 10px; transition: all 0.2s;" onmouseover="this.style.background='rgba(88, 101, 242, 0.2)'" onmouseout="this.style.background='rgba(88, 101, 242, 0.1)'">
+          <i class="fa-brands fa-discord" style="font-size: 18px;"></i> Intră cu Discord
+        </a>
+      </form>
+
+    </div>
+    
+    <div style="text-align: center; margin-top: 24px;">
+      <p style="color: var(--text2); font-size: 14px;">
+        Nu ai cont? 
+        <a href="{{ url_for('auth.register') }}" style="color: var(--cyan); font-weight: 800; text-decoration: none; text-transform: uppercase; border-bottom: 1px solid transparent; transition: border-color 0.2s;" onmouseover="this.style.borderColor='var(--cyan)'" onmouseout="this.style.borderColor='transparent'">Înregistrează-te</a>
+      </p>
+    </div>
+    
+  </div>
+</div>
+{% endblock %}

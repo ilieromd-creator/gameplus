@@ -1,0 +1,450 @@
+{% extends 'base.html' %}
+{% block title %}Meciuri{% endblock %}
+{% block content %}
+<div class="container" style="max-width: 1200px; margin: 0 auto;">
+
+  <!-- Header -->
+  <div style="text-align: center; margin-bottom: 40px; position: relative;">
+    <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 200px; height: 100px; background: rgba(0, 229, 255, 0.2); filter: blur(80px); z-index: 0; pointer-events: none;"></div>
+    <h1 style="font-size: 36px; font-weight: 900; text-transform: uppercase; letter-spacing: 2px; color: white; margin: 0; position: relative; z-index: 1;">Centrul de <span style="color: var(--cyan); text-shadow: 0 0 15px rgba(0,229,255,0.5);">Meciuri</span>{% if current_game %} <span style="color: var(--text2); font-weight: 400;">/</span> <span style="color: var(--cyan);">{{ game_info.name }}</span>{% endif %}</h1>
+    {% if current_game %}
+    <p style="color: var(--text2); font-size: 15px; margin-top: 10px; position: relative; z-index: 1;">Toate meciurile din <strong style="color:white;">{{ game_info.name }}</strong>. <a href="{{ url_for('main.matches') }}" style="color: var(--cyan); text-decoration: none;">← Toate jocurile</a></p>
+    {% else %}
+    <p style="color: var(--text2); font-size: 15px; margin-top: 10px; position: relative; z-index: 1;">Urmărește scorurile live și meciurile viitoare din platformă.</p>
+    {% endif %}
+  </div>
+
+  <!-- Filters -->
+  <style>
+    .filter-game-card {
+      padding: 6px 12px 6px 6px; 
+      background: rgba(10, 10, 20, 0.6);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 12px; 
+      text-align: center;
+      cursor: pointer; 
+      transition: all 0.2s;
+      user-select: none;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .filter-game-card:hover { border-color: rgba(255,255,255,0.2); background: rgba(255,255,255,0.05); transform: translateY(-2px); }
+    .filter-game-card.active {
+      border-color: var(--cyan);
+      background: rgba(0,229,255,0.1);
+      box-shadow: 0 0 15px rgba(0,229,255,0.15);
+    }
+    .filter-game-card img {
+      width: 32px;
+      height: 32px;
+      object-fit: cover;
+      border-radius: 8px;
+    }
+    .filter-game-icon-box {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: rgba(0,229,255,0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(0,229,255,0.2);
+    }
+  </style>
+  {% set game_filters = [
+      ('cs2', 'CS2'),
+      ('valorant', 'Valorant'),
+      ('fc26', 'EA FC 26'),
+      ('dota2', 'Dota 2'),
+      ('lol', 'LoL'),
+      ('pubg', 'PUBG'),
+      ('pubg_mobile', 'PUBG M'),
+      ('apex', 'Apex'),
+      ('fortnite', 'Fortnite'),
+      ('rocket_league', 'Rocket L.'),
+      ('brawl_stars', 'Brawl S.'),
+      ('clash_royale', 'Clash R.')
+  ] %}
+  <div class="filter-scroll-container" style="display: flex; gap: 10px; margin-bottom: 40px; flex-wrap: wrap; justify-content: center;">
+    {% if current_game %}
+      {# Per-game page: filters are real links between game pages #}
+      <a href="{{ url_for('main.matches') }}" class="filter-game-card">
+        <div class="filter-game-icon-box"><i class="fa-solid fa-layer-group" style="font-size:14px; color:var(--cyan);"></i></div>
+        <span style="font-size:11px; font-weight:800; text-transform:uppercase; color:white; letter-spacing:0.5px;">Toate</span>
+      </a>
+      {% for slug, name in game_filters %}
+        <a href="{{ url_for('main.matches_game', game=slug) }}" class="filter-game-card {% if slug == current_game %}active{% endif %}">
+          <img src="{{ url_for('static', filename='games/' ~ slug ~ '.png') }}" alt="{{ name }}">
+          <span style="font-size:11px; font-weight:800; text-transform:uppercase; color:{% if slug == current_game %}white{% else %}var(--text3){% endif %}; letter-spacing:0.5px;">{{ name }}</span>
+        </a>
+      {% endfor %}
+    {% else %}
+      {# Hub page: instant client-side filtering #}
+      <button type="button" class="filter-game-card filter-btn active" onclick="filterMatches('all', this)">
+        <div class="filter-game-icon-box"><i class="fa-solid fa-layer-group" style="font-size:14px; color:var(--cyan);"></i></div>
+        <span style="font-size:11px; font-weight:800; text-transform:uppercase; color:white; letter-spacing:0.5px;">Toate</span>
+      </button>
+      {% for slug, name in game_filters %}
+        <button type="button" class="filter-game-card filter-btn" onclick="filterMatches('{{ slug }}', this)">
+          <img src="{{ url_for('static', filename='games/' ~ slug ~ '.png') }}" alt="{{ name }}">
+          <span style="font-size:11px; font-weight:800; text-transform:uppercase; color:var(--text3); letter-spacing:0.5px; transition: color 0.2s;">{{ name }}</span>
+        </button>
+      {% endfor %}
+    {% endif %}
+  </div>
+
+  {% if current_user.is_authenticated and current_user.is_admin and current_game %}
+  {% set br_games = ['pubg', 'pubg_mobile'] %}
+  <div style="text-align:center; margin-top:-20px; margin-bottom:40px;">
+    {% if current_game in br_games %}
+    <a href="{{ url_for('main.matches_editor_br', game=current_game) }}" class="btn btn-primary" style="border-radius:100px; padding:10px 22px; font-weight:800; text-transform:uppercase; letter-spacing:0.5px; box-shadow:0 0 15px rgba(0,229,255,0.3);">
+      <i class="fa-solid fa-ranking-star"></i> Editează scoruri BR ({{ game_info.name }})
+    </a>
+    {% else %}
+    <a href="{{ url_for('main.matches_editor', game=current_game) }}" class="btn btn-primary" style="border-radius:100px; padding:10px 22px; font-weight:800; text-transform:uppercase; letter-spacing:0.5px; box-shadow:0 0 15px rgba(0,229,255,0.3);">
+      <i class="fa-solid fa-pen-to-square"></i> Editează scoruri ({{ game_info.name }})
+    </a>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <!-- LIVE MATCHES -->
+  <div data-match-section="live" style="margin-bottom: 40px;">
+    <h2 style="color: #ff0055; display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 20px;">
+      <span style="display:inline-block; width: 12px; height: 12px; background: #ff0055; border-radius: 50%; box-shadow: 0 0 15px #ff0055; animation: pulse 1.5s infinite;"></span>
+      Live Now
+    </h2>
+    {% if live_matches %}
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 20px;">
+        {% for match in live_matches %}
+          <div onclick="window.location='{{ url_for('tournaments.match_detail', mid=match.id) }}'" style="cursor: pointer; transition: transform 0.3s ease;" onmouseover="this.style.transform='translateY(-5px)'" onmouseout="this.style.transform='translateY(0)'">
+            <div class="glow-card" data-game="{{ match.tournament.game }}" data-match-id="{{ match.id }}" data-aos="fade-up" data-tilt data-tilt-max="3" style="background: rgba(10, 10, 20, 0.7); backdrop-filter: blur(20px); border-radius: 16px; border: 1px solid rgba(255, 0, 85, 0.2); padding: 25px 20px; position: relative; overflow: hidden; box-shadow: 0 15px 35px rgba(0,0,0,0.4), inset 0 0 20px rgba(255,0,85,0.05);">
+              
+              <!-- Top Accent Line -->
+              <div style="position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, transparent, #ff0055, transparent);"></div>
+              
+              <div style="text-align: center; font-size: 11px; font-weight: 800; color: #ff4da6; text-transform: uppercase; margin-bottom: 20px; letter-spacing: 1.5px; opacity: 0.8;">
+                <i class="fa-solid fa-trophy" style="margin-right: 5px;"></i> <a href="{{ url_for('tournaments.detail', tid=match.tournament.id) }}" onclick="event.stopPropagation();" style="color: inherit; text-decoration: none;">{{ match.tournament.name }}</a> <span style="color: white; margin: 0 5px;">·</span> R{{ match.round }}
+              </div>
+              
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <!-- Player 1 -->
+                <div style="display: flex; flex-direction: column; align-items: center; gap: 10px; flex: 1;">
+                  {% if match.tournament.type == 'solo' %}
+                    {% if match.user1 %}
+                      <a href="{{ url_for('main.profile', username=match.user1.username) }}" onclick="event.stopPropagation();" style="display: flex; flex-direction: column; align-items: center; gap: 10px; text-decoration: none; color: inherit;">
+                        {% if match.user1.avatar_file and match.user1.avatar_file != 'default_user.png' %}
+                          <img src="{{ url_for('static', filename='profile_pics/' + match.user1.avatar_file) }}" style="width: 44px; height: 44px; border-radius: 12px; object-fit: cover; border: 1px solid rgba(255,255,255,0.1);">
+                        {% else %}
+                          <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); display: grid; place-items: center; font-weight: 900; color: var(--cyan); font-size: 18px;">
+                            {{ match.user1.username[0]|upper }}
+                          </div>
+                        {% endif %}
+                        <span style="font-weight: 800; font-size: 14px; text-transform: uppercase;">{{ match.user1.username }}</span>
+                      </a>
+                    {% else %}
+                      <span style="font-weight: 800; font-size: 14px; text-transform: uppercase;">TBD</span>
+                    {% endif %}
+                  {% else %}
+                    <a href="{{ url_for('teams.detail', id=match.team1_id) if match.team1 else '#' }}" onclick="event.stopPropagation();" style="display: flex; flex-direction: column; align-items: center; gap: 10px; text-decoration: none; color: inherit;">
+                      <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); display: grid; place-items: center; font-weight: 900; color: #b066ff; font-size: 16px;">
+                        <i class="fa-solid fa-users"></i>
+                      </div>
+                      <span style="font-weight: 800; font-size: 14px; text-transform: uppercase;">{{ match.team1.name if match.team1 else 'TBD' }}</span>
+                    </a>
+                  {% endif %}
+                </div>
+                
+                <!-- Score Box -->
+                <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 15px;">
+                  <div style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,0,85,0.3); border-radius: 12px; padding: 8px 16px; font-weight: 900; font-size: 24px; color: #fff; display: flex; gap: 12px; align-items: center; box-shadow: 0 0 15px rgba(255,0,85,0.2);">
+                    <span class="match-score-1" style="color: var(--cyan); text-shadow: 0 0 10px rgba(0,229,255,0.5); transition: color 0.3s;">{{ match.score1 }}</span>
+                    <span style="color: rgba(255,255,255,0.2); font-size: 16px;">:</span>
+                    <span class="match-score-2" style="color: var(--purple); text-shadow: 0 0 10px rgba(255,0,85,0.5); transition: color 0.3s;">{{ match.score2 }}</span>
+                  </div>
+                  <span class="match-status-label" style="font-size: 10px; font-weight: 800; color: #ff0055; margin-top: 8px; letter-spacing: 1px; text-transform: uppercase;">In Progres</span>
+                </div>
+                
+                <!-- Player 2 -->
+                <div style="display: flex; flex-direction: column; align-items: center; gap: 10px; flex: 1;">
+                  {% if match.tournament.type == 'solo' %}
+                    {% if match.user2 %}
+                      <a href="{{ url_for('main.profile', username=match.user2.username) }}" onclick="event.stopPropagation();" style="display: flex; flex-direction: column; align-items: center; gap: 10px; text-decoration: none; color: inherit;">
+                        {% if match.user2.avatar_file and match.user2.avatar_file != 'default_user.png' %}
+                          <img src="{{ url_for('static', filename='profile_pics/' + match.user2.avatar_file) }}" style="width: 44px; height: 44px; border-radius: 12px; object-fit: cover; border: 1px solid rgba(255,255,255,0.1);">
+                        {% else %}
+                          <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); display: grid; place-items: center; font-weight: 900; color: var(--cyan); font-size: 18px;">
+                            {{ match.user2.username[0]|upper }}
+                          </div>
+                        {% endif %}
+                        <span style="font-weight: 800; font-size: 14px; text-transform: uppercase;">{{ match.user2.username }}</span>
+                      </a>
+                    {% else %}
+                      <span style="font-weight: 800; font-size: 14px; text-transform: uppercase;">TBD</span>
+                    {% endif %}
+                  {% else %}
+                    <a href="{{ url_for('teams.detail', id=match.team2_id) if match.team2 else '#' }}" onclick="event.stopPropagation();" style="display: flex; flex-direction: column; align-items: center; gap: 10px; text-decoration: none; color: inherit;">
+                      <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); display: grid; place-items: center; font-weight: 900; color: #b066ff; font-size: 16px;">
+                        <i class="fa-solid fa-users"></i>
+                      </div>
+                      <span style="font-weight: 800; font-size: 14px; text-transform: uppercase;">{{ match.team2.name if match.team2 else 'TBD' }}</span>
+                    </a>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div style="background: rgba(10, 10, 20, 0.4); border: 1px dashed rgba(255,255,255,0.1); border-radius: 16px; padding: 40px; text-align: center;">
+        <i class="fa-solid fa-satellite-dish" style="font-size: 32px; color: rgba(255,255,255,0.2); margin-bottom: 15px;"></i>
+        <p style="color: var(--text3); font-weight: 600; font-size: 14px; text-transform: uppercase; letter-spacing: 1px;">Niciun meci live în acest moment.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- UPCOMING MATCHES -->
+  <div data-match-section="upcoming" style="margin-bottom: 40px;">
+    <h2 style="color: white; display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 20px;">
+      <i class="fa-solid fa-hourglass-start" style="color: var(--cyan);"></i> Meciuri Următoare
+    </h2>
+    {% if upcoming_matches %}
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 20px;">
+        {% for match in upcoming_matches %}
+          <div onclick="window.location='{{ url_for('tournaments.match_detail', mid=match.id) }}'" style="cursor: pointer; transition: transform 0.3s ease;" onmouseover="this.style.transform='translateY(-5px)'" onmouseout="this.style.transform='translateY(0)'">
+            <div class="glow-card" data-game="{{ match.tournament.game }}" data-aos="fade-up" data-tilt data-tilt-max="2" style="background: rgba(10, 10, 20, 0.5); backdrop-filter: blur(10px); border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.05); padding: 25px 20px; transition: all 0.3s ease; box-shadow: 0 10px 30px rgba(0,0,0,0.3);">
+              
+              <div style="text-align: center; font-size: 11px; font-weight: 800; color: var(--text2); text-transform: uppercase; margin-bottom: 20px; letter-spacing: 1.5px;">
+                <a href="{{ url_for('tournaments.detail', tid=match.tournament.id) }}" onclick="event.stopPropagation();" style="color: inherit; text-decoration: none;">{{ match.tournament.name }}</a> <span style="color: rgba(255,255,255,0.2); margin: 0 5px;">·</span> R{{ match.round }}
+              </div>
+              
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div style="display: flex; flex-direction: column; align-items: center; gap: 10px; flex: 1;">
+                  {% if match.tournament.type == 'solo' %}
+                    {% if match.user1 %}
+                      <a href="{{ url_for('main.profile', username=match.user1.username) }}" onclick="event.stopPropagation();" style="display: flex; flex-direction: column; align-items: center; gap: 10px; text-decoration: none; color: inherit;">
+                        {% if match.user1.avatar_file and match.user1.avatar_file != 'default_user.png' %}
+                          <img src="{{ url_for('static', filename='profile_pics/' + match.user1.avatar_file) }}" style="width: 40px; height: 40px; border-radius: 12px; object-fit: cover; filter: grayscale(50%);">
+                        {% else %}
+                          <div style="width: 40px; height: 40px; border-radius: 12px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); display: grid; place-items: center; font-weight: 900; color: var(--text2); font-size: 16px;">
+                            {{ match.user1.username[0]|upper }}
+                          </div>
+                        {% endif %}
+                        <span style="font-weight: 700; font-size: 13px; color: var(--text2); text-transform: uppercase;">{{ match.user1.username }}</span>
+                      </a>
+                    {% else %}
+                      <span style="font-weight: 700; font-size: 13px; color: var(--text2); text-transform: uppercase;">TBD</span>
+                    {% endif %}
+                  {% else %}
+                    <a href="{{ url_for('teams.detail', id=match.team1_id) if match.team1 else '#' }}" onclick="event.stopPropagation();" style="display: flex; flex-direction: column; align-items: center; gap: 10px; text-decoration: none; color: inherit;">
+                      <div style="width: 40px; height: 40px; border-radius: 12px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); display: grid; place-items: center; font-weight: 900; color: var(--text2); font-size: 16px;">
+                        <i class="fa-solid fa-users"></i>
+                      </div>
+                      <span style="font-weight: 700; font-size: 13px; color: var(--text2); text-transform: uppercase;">{{ match.team1.name if match.team1 else 'TBD' }}</span>
+                    </a>
+                  {% endif %}
+                </div>
+                
+                <div style="color: var(--cyan); font-size: 16px; font-weight: 900; padding: 4px 15px; margin: 0 10px; opacity: 0.5;">VS</div>
+                
+                <div style="display: flex; flex-direction: column; align-items: center; gap: 10px; flex: 1;">
+                  {% if match.tournament.type == 'solo' %}
+                    {% if match.user2 %}
+                      <a href="{{ url_for('main.profile', username=match.user2.username) }}" onclick="event.stopPropagation();" style="display: flex; flex-direction: column; align-items: center; gap: 10px; text-decoration: none; color: inherit;">
+                        {% if match.user2.avatar_file and match.user2.avatar_file != 'default_user.png' %}
+                          <img src="{{ url_for('static', filename='profile_pics/' + match.user2.avatar_file) }}" style="width: 40px; height: 40px; border-radius: 12px; object-fit: cover; filter: grayscale(50%);">
+                        {% else %}
+                          <div style="width: 40px; height: 40px; border-radius: 12px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); display: grid; place-items: center; font-weight: 900; color: var(--text2); font-size: 16px;">
+                            {{ match.user2.username[0]|upper }}
+                          </div>
+                        {% endif %}
+                        <span style="font-weight: 700; font-size: 13px; color: var(--text2); text-transform: uppercase;">{{ match.user2.username }}</span>
+                      </a>
+                    {% else %}
+                      <span style="font-weight: 700; font-size: 13px; color: var(--text2); text-transform: uppercase;">TBD</span>
+                    {% endif %}
+                  {% else %}
+                    <a href="{{ url_for('teams.detail', id=match.team2_id) if match.team2 else '#' }}" onclick="event.stopPropagation();" style="display: flex; flex-direction: column; align-items: center; gap: 10px; text-decoration: none; color: inherit;">
+                      <div style="width: 40px; height: 40px; border-radius: 12px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); display: grid; place-items: center; font-weight: 900; color: var(--text2); font-size: 16px;">
+                        <i class="fa-solid fa-users"></i>
+                      </div>
+                      <span style="font-weight: 700; font-size: 13px; color: var(--text2); text-transform: uppercase;">{{ match.team2.name if match.team2 else 'TBD' }}</span>
+                    </a>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div style="background: rgba(10, 10, 20, 0.4); border: 1px dashed rgba(255,255,255,0.1); border-radius: 16px; padding: 40px; text-align: center;">
+        <p style="color: var(--text3); font-weight: 600; font-size: 14px; text-transform: uppercase; letter-spacing: 1px;">Niciun meci programat.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- FINISHED MATCHES -->
+  <div data-match-section="finished">
+    <h2 style="color: white; display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 20px;">
+      <i class="fa-solid fa-flag-checkered" style="color: #10b981;"></i> Rezultate Recente
+    </h2>
+    {% if finished_matches %}
+      <div style="display: flex; flex-direction: column; gap: 12px;">
+        {% for match in finished_matches %}
+          <div onclick="window.location='{{ url_for('tournaments.match_detail', mid=match.id) }}'" style="cursor: pointer; transition: transform 0.2s ease;" onmouseover="this.style.transform='translateX(5px)'" onmouseout="this.style.transform='translateX(0)'">
+            <div data-game="{{ match.tournament.game }}" style="background: rgba(10, 10, 20, 0.4); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 5px 15px rgba(0,0,0,0.2);">
+              
+              <div style="font-size: 11px; font-weight: 700; color: var(--text3); width: 200px; text-transform: uppercase; letter-spacing: 1px;">
+                <a href="{{ url_for('tournaments.detail', tid=match.tournament.id) }}" onclick="event.stopPropagation();" style="color: inherit; text-decoration: none;">{{ match.tournament.name }}</a>
+              </div>
+              
+              <div style="display: flex; align-items: center; gap: 20px; flex: 1; justify-content: center;">
+                <div style="display: flex; align-items: center; gap: 10px; flex: 1; justify-content: flex-end; {% if match.winner_id == match.team1_id or match.winner_user_id == match.user1_id %}color: #10b981; font-weight: 900; text-shadow: 0 0 10px rgba(16,185,129,0.3);{% else %}color: var(--text2); font-weight: 600;{% endif %}">
+                  {% if match.tournament.type == 'solo' and match.user1 %}
+                    <a href="{{ url_for('main.profile', username=match.user1.username) }}" onclick="event.stopPropagation();" style="text-decoration: none; color: inherit;">{{ match.user1.username }}</a>
+                  {% elif match.tournament.type != 'solo' and match.team1 %}
+                    <a href="{{ url_for('teams.detail', id=match.team1.id) }}" onclick="event.stopPropagation();" style="text-decoration: none; color: inherit;">{{ match.team1.name }}</a>
+                  {% else %}
+                    TBD
+                  {% endif %}
+                  {% if match.tournament.type == 'solo' %}
+                    {% if match.user1 and match.user1.avatar_file and match.user1.avatar_file != 'default_user.png' %}
+                      <img src="{{ url_for('static', filename='profile_pics/' + match.user1.avatar_file) }}" style="width: 28px; height: 28px; border-radius: 8px; object-fit: cover;">
+                    {% endif %}
+                  {% endif %}
+                </div>
+                
+                <!-- Score -->
+                <div style="display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 80px;">
+                  <div style="background: rgba(0,0,0,0.5); padding: 4px 12px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.1); font-family: 'JetBrains Mono', monospace; font-weight: 800; font-size: 15px; color: white;">
+                    {{ match.score1 }} : {{ match.score2 }}
+                  </div>
+                </div>
+                
+                <div style="display: flex; align-items: center; gap: 10px; flex: 1; justify-content: flex-start; {% if match.winner_id == match.team2_id or match.winner_user_id == match.user2_id %}color: #10b981; font-weight: 900; text-shadow: 0 0 10px rgba(16,185,129,0.3);{% else %}color: var(--text2); font-weight: 600;{% endif %}">
+                  {% if match.tournament.type == 'solo' %}
+                    {% if match.user2 and match.user2.avatar_file and match.user2.avatar_file != 'default_user.png' %}
+                      <img src="{{ url_for('static', filename='profile_pics/' + match.user2.avatar_file) }}" style="width: 28px; height: 28px; border-radius: 8px; object-fit: cover;">
+                    {% endif %}
+                  {% endif %}
+                  {% if match.tournament.type == 'solo' and match.user2 %}
+                    <a href="{{ url_for('main.profile', username=match.user2.username) }}" onclick="event.stopPropagation();" style="text-decoration: none; color: inherit;">{{ match.user2.username }}</a>
+                  {% elif match.tournament.type != 'solo' and match.team2 %}
+                    <a href="{{ url_for('teams.detail', id=match.team2.id) }}" onclick="event.stopPropagation();" style="text-decoration: none; color: inherit;">{{ match.team2.name }}</a>
+                  {% else %}
+                    TBD
+                  {% endif %}
+                </div>
+              </div>
+              
+              <div style="width: 100px; text-align: right;">
+                <span style="background: rgba(16,185,129,0.1); color: #10b981; border: 1px solid rgba(16,185,129,0.3); padding: 4px 10px; border-radius: 6px; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px;">Finalizat</span>
+              </div>
+            
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div style="background: rgba(10, 10, 20, 0.4); border: 1px dashed rgba(255,255,255,0.1); border-radius: 16px; padding: 40px; text-align: center;">
+        <p style="color: var(--text3); font-weight: 600; font-size: 14px; text-transform: uppercase; letter-spacing: 1px;">Niciun meci finalizat încă.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+function filterMatches(game, btnEl) {
+  document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+  if (btnEl) btnEl.classList.add('active');
+
+  // Show/hide each card by its wrapper (the parent <div onclick=...>, not an <a>).
+  document.querySelectorAll('[data-game]').forEach(card => {
+    const wrapper = card.parentElement;
+    if (!wrapper) return;
+    const show = (game === 'all' || card.getAttribute('data-game') === game);
+    wrapper.style.display = show ? '' : 'none';
+  });
+
+  // Hide a whole section (header + grid) when it has no visible card left.
+  document.querySelectorAll('[data-match-section]').forEach(section => {
+    let anyVisible = false;
+    section.querySelectorAll('[data-game]').forEach(c => {
+      if (c.parentElement && c.parentElement.style.display !== 'none') anyVisible = true;
+    });
+    // Only collapse sections that actually had cards (skip server-rendered empty states).
+    const hadCards = section.querySelectorAll('[data-game]').length > 0;
+    if (hadCards) section.style.display = anyVisible ? '' : 'none';
+  });
+}
+
+// Pull to refresh logic for Mobile
+let touchstartY = 0;
+let touchendY = 0;
+const ptrThreshold = 150;
+
+document.addEventListener('touchstart', e => {
+  if (window.scrollY === 0) {
+    touchstartY = e.changedTouches[0].screenY;
+  }
+}, {passive: true});
+
+document.addEventListener('touchend', e => {
+  if (window.scrollY === 0) {
+    touchendY = e.changedTouches[0].screenY;
+    if (touchendY - touchstartY > ptrThreshold) {
+      const loader = document.createElement('div');
+      loader.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Se actualizează...';
+      loader.style.cssText = 'position:fixed; top:20px; left:50%; transform:translateX(-50%); background:var(--cyan); color:black; padding:10px 20px; border-radius:20px; font-weight:800; z-index:9999; box-shadow:0 5px 15px rgba(0,229,255,0.4);';
+      document.body.appendChild(loader);
+      
+      setTimeout(() => {
+        window.location.reload();
+      }, 500);
+    }
+  }
+}, {passive: true});
+
+// Socket.io Live Scores
+if (typeof io !== 'undefined') {
+  const socket = io();
+  socket.on('match_score_updated', function(data) {
+    const matchCard = document.querySelector(`[data-match-id="${data.match_id}"]`);
+    if (matchCard) {
+      const s1 = matchCard.querySelector('.match-score-1');
+      const s2 = matchCard.querySelector('.match-score-2');
+      const statusLabel = matchCard.querySelector('.match-status-label');
+      
+      if (s1 && s2) {
+        s1.textContent = data.score1;
+        s2.textContent = data.score2;
+        
+        // Highlight animation
+        s1.style.color = 'white';
+        s2.style.color = 'white';
+        setTimeout(() => {
+          s1.style.color = 'var(--cyan)';
+          s2.style.color = 'var(--purple)';
+        }, 500);
+      }
+      
+      if (statusLabel && data.status === 'finished') {
+        statusLabel.textContent = 'Finalizat';
+        statusLabel.style.color = '#10b981';
+      }
+    }
+  });
+}
+</script>
+
+<style>
+@keyframes pulse {
+  0% { transform: scale(0.9); opacity: 1; }
+  50% { transform: scale(1.2); opacity: 0.5; }
+  100% { transform: scale(0.9); opacity: 1; }
+}
+</style>
+{% endblock %}

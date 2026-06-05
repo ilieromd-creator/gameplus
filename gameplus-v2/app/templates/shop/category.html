@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="shop-wrap" style="--cat: {{ cat_color }};">
+
+  <!-- HEADER -->
+  <div class="cat-header">
+    <div class="cat-header-left">
+      <a href="{{ url_for('shop.index') }}" class="cat-back"><i class="fa-solid fa-arrow-left"></i> Categorii</a>
+      <div class="cat-header-title">
+        <div class="cat-header-icon"><i class="fa-solid {{ category.icon }}"></i></div>
+        <h1>{{ category.name }}</h1>
+      </div>
+    </div>
+    <div class="shop-balance">
+      <div class="shop-balance-icon"><i class="fa-solid fa-coins"></i></div>
+      <div>
+        <div class="shop-balance-label">Balanța ta</div>
+        <div class="shop-balance-val">{{ current_user.coins or 0 }}<span>GP</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ITEMS -->
+  <div class="item-grid">
+    {% for item in items %}
+      {% set is_owned = item.id in purchased_items %}
+      {% set equipped_value = current_user|attr(item.type) %}
+      {% set is_equipped = is_owned and equipped_value == item.value %}
+      <div class="item-card {% if is_owned %}item-owned{% endif %}" style="--ic: {{ item.color }};">
+        <div class="item-glow"></div>
+        {% if is_equipped %}<div class="item-flag"><i class="fa-solid fa-circle-check"></i> Echipat</div>{% endif %}
+
+        <div class="item-icon"><i class="fa-solid {{ item.icon }}"></i></div>
+        <h3 class="item-name">{{ item.name }}</h3>
+        <p class="item-desc">{{ item.description }}</p>
+
+        <div class="item-foot">
+          {% if is_owned %}
+            {% if is_equipped %}
+              <button disabled class="item-btn item-btn-equipped"><i class="fa-solid fa-check"></i> Echipat</button>
+            {% else %}
+              <form method="POST" action="{{ url_for('shop.equip', item_id=item.id) }}" style="margin:0; width:100%;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="item-btn item-btn-equip"><i class="fa-solid fa-circle-play"></i> Echipează</button>
+              </form>
+            {% endif %}
+          {% else %}
+            <div class="item-price"><i class="fa-solid fa-coins"></i> {{ item.price }}</div>
+            <form method="POST" action="{{ url_for('shop.buy', item_id=item.id) }}" style="margin:0;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              {% if current_user.coins and current_user.coins >= item.price %}
+                <button type="submit" class="item-btn item-btn-buy">Cumpără</button>
+              {% else %}
+                <button type="button" disabled class="item-btn item-btn-disabled">Fonduri insuficiente</button>
+              {% endif %}
+            </form>
+          {% endif %}
+        </div>
+      </div>
+    {% else %}
+      <div class="item-empty">Nu există articole în această categorie încă.</div>
+    {% endfor %}
+  </div>
+
+</div>
+
+<style>
+.shop-wrap { max-width: 1100px; margin: 0 auto; padding: 30px 20px 80px; }
+
+/* HEADER */
+.cat-header { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 36px; flex-wrap: wrap; }
+.cat-back { display: inline-flex; align-items: center; gap: 8px; color: var(--text3); text-decoration: none; font-size: 13px; font-weight: 700; padding: 8px 16px; border: 1px solid rgba(255,255,255,0.1); border-radius: 100px; margin-bottom: 16px; transition: all 0.2s; }
+.cat-back:hover { color: #fff; border-color: var(--cat); }
+.cat-header-title { display: flex; align-items: center; gap: 16px; }
+.cat-header-icon { width: 56px; height: 56px; border-radius: 16px; background: color-mix(in srgb, var(--cat) 12%, #000); border: 1px solid color-mix(in srgb, var(--cat) 35%, transparent); display: grid; place-items: center; font-size: 24px; color: var(--cat); box-shadow: 0 0 24px color-mix(in srgb, var(--cat) 25%, transparent); }
+.cat-header-title h1 { font-size: 32px; font-weight: 900; color: #fff; margin: 0; letter-spacing: -0.5px; }
+
+.shop-balance { display: flex; align-items: center; gap: 16px; background: rgba(0,0,0,0.4); backdrop-filter: blur(20px); border: 1px solid rgba(0,229,255,0.25); padding: 16px 26px; border-radius: 18px; box-shadow: 0 0 30px rgba(0,229,255,0.12); }
+.shop-balance-icon { width: 44px; height: 44px; border-radius: 13px; background: linear-gradient(135deg, var(--cyan), #0077ff); display: grid; place-items: center; color: #000; font-size: 19px; box-shadow: 0 0 18px rgba(0,229,255,0.5); }
+.shop-balance-label { color: var(--text3); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+.shop-balance-val { font-size: 26px; font-weight: 900; color: #fff; line-height: 1; margin-top: 2px; }
+.shop-balance-val span { color: var(--cyan); font-size: 14px; margin-left: 4px; }
+
+/* ITEM GRID */
+.item-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; }
+.item-card { position: relative; overflow: hidden; background: rgba(15,15,22,0.6); border: 1px solid rgba(255,255,255,0.06); border-radius: 22px; padding: 28px 24px; display: flex; flex-direction: column; align-items: center; text-align: center; transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease; }
+.item-card:hover { transform: translateY(-6px); border-color: color-mix(in srgb, var(--ic) 50%, transparent); box-shadow: 0 18px 50px rgba(0,0,0,0.6), 0 0 30px color-mix(in srgb, var(--ic) 22%, transparent); }
+.item-owned { border-color: rgba(16,185,129,0.3); }
+.item-glow { position: absolute; top: -60px; right: -60px; width: 170px; height: 170px; background: var(--ic); opacity: 0.12; filter: blur(50px); border-radius: 50%; pointer-events: none; transition: opacity 0.25s; }
+.item-card:hover .item-glow { opacity: 0.22; }
+.item-flag { position: absolute; top: 14px; right: 14px; font-size: 11px; font-weight: 800; color: #10b981; background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.3); padding: 4px 10px; border-radius: 100px; }
+
+.item-icon { width: 76px; height: 76px; border-radius: 20px; background: color-mix(in srgb, var(--ic) 10%, #000); border: 1px solid color-mix(in srgb, var(--ic) 30%, transparent); display: grid; place-items: center; font-size: 30px; color: var(--ic); box-shadow: 0 10px 30px rgba(0,0,0,0.5); margin-bottom: 18px; }
+.item-name { font-size: 18px; font-weight: 800; color: #fff; margin: 0 0 8px; }
+.item-desc { font-size: 13px; color: var(--text3); line-height: 1.5; margin: 0 0 20px; min-height: 40px; }
+
+.item-foot { width: 100%; margin-top: auto; display: flex; align-items: center; gap: 10px; }
+.item-foot form { flex: 1; }
+.item-price { display: flex; align-items: center; gap: 6px; font-size: 17px; font-weight: 900; color: #fff; }
+.item-price i { color: var(--cyan); font-size: 14px; }
+.item-btn { width: 100%; padding: 11px 16px; border-radius: 100px; font-weight: 800; font-size: 13px; cursor: pointer; border: none; transition: all 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.item-btn-buy { background: var(--ic); color: #000; }
+.item-btn-buy:hover { filter: brightness(1.15); box-shadow: 0 6px 20px color-mix(in srgb, var(--ic) 40%, transparent); }
+.item-btn-equip { background: color-mix(in srgb, var(--ic) 15%, transparent); border: 1px solid color-mix(in srgb, var(--ic) 40%, transparent); color: color-mix(in srgb, var(--ic) 85%, white); }
+.item-btn-equip:hover { background: color-mix(in srgb, var(--ic) 25%, transparent); }
+.item-btn-equipped { background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.3); color: #10b981; cursor: default; }
+.item-btn-disabled { background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.3); cursor: not-allowed; font-size: 12px; }
+.item-empty { grid-column: 1 / -1; padding: 60px; text-align: center; background: rgba(15,15,22,0.5); border: 1px dashed rgba(255,255,255,0.1); border-radius: 22px; color: var(--text3); }
+
+@media (max-width: 540px) {
+  .item-grid { grid-template-columns: 1fr; }
+  .cat-header-title h1 { font-size: 26px; }
+}
+</style>
+{% endblock %}

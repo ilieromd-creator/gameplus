@@ -1,0 +1,376 @@
+{% extends 'base.html' %}
+{% block title %}Veto Hărți — Meci #{{ match.id }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.veto-wrap { max-width: 900px; margin: 0 auto; padding: 40px 0 80px; font-family: 'Outfit', sans-serif; }
+.veto-head { text-align: center; margin-bottom: 30px; }
+.veto-title { font-size: 2rem; font-weight: 900; color: white; margin-bottom: 6px; }
+.veto-sub { color: #888; font-size: 1rem; }
+
+/* Bara de status — cine e la rând */
+.turn-bar {
+  background: rgba(20,20,31,0.8);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 14px;
+  padding: 18px 24px;
+  margin-bottom: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+}
+.turn-dot { width: 12px; height: 12px; border-radius: 50%; background: #00ff66; box-shadow: 0 0 12px #00ff66; animation: pulse 1.5s infinite; }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+.turn-text { font-size: 1.1rem; font-weight: 700; color: white; }
+.turn-action { font-weight: 900; text-transform: uppercase; }
+.turn-action.ban { color: #ff4655; }
+.turn-action.pick { color: #00ff66; }
+
+/* Timer countdown */
+.turn-timer {
+  margin-left: 14px; padding: 4px 14px; border-radius: 20px;
+  font-weight: 900; font-size: 1.05rem; font-variant-numeric: tabular-nums;
+  background: rgba(255,255,255,0.08); color: white; min-width: 52px; text-align: center;
+  transition: all 0.2s;
+}
+.turn-timer.urgent {
+  background: rgba(255,70,85,0.2); color: #ff4655;
+  animation: timerPulse 0.6s infinite;
+}
+@keyframes timerPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+
+/* Echipe header */
+.teams-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+.team-box { display: flex; align-items: center; gap: 12px; flex: 1; }
+.team-box.right { flex-direction: row-reverse; text-align: right; }
+.team-logo { width: 48px; height: 48px; border-radius: 10px; background: rgba(255,255,255,0.05); display: grid; place-items: center; font-weight: 900; font-size: 1.2rem; color: #fff; }
+.team-nm { font-weight: 800; color: white; font-size: 1.05rem; }
+.vs-badge { font-weight: 900; color: #555; font-size: 1.2rem; padding: 0 16px; }
+.team-box.active .team-logo { box-shadow: 0 0 0 2px #00ff66; }
+
+/* Grid hărți */
+.maps-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; margin-bottom: 28px; }
+.map-card {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  background: rgba(20,20,31,0.8);
+  border: 1px solid rgba(255,255,255,0.08);
+  aspect-ratio: 4/3;
+  display: flex;
+  align-items: flex-end;
+  transition: all 0.25s;
+}
+.map-card .map-bg {
+  position: absolute; inset: 0;
+  background-size: cover; background-position: center;
+  opacity: 0.5; transition: opacity 0.25s;
+}
+.map-card .map-label {
+  position: relative; z-index: 2;
+  width: 100%; padding: 10px 12px;
+  background: linear-gradient(transparent, rgba(0,0,0,0.85));
+  color: white; font-weight: 800; font-size: 0.95rem;
+}
+.map-card.available { cursor: pointer; }
+.map-card.available:hover { border-color: #00ff66; transform: translateY(-3px); }
+.map-card.available:hover .map-bg { opacity: 0.7; }
+
+/* Stări hărți */
+.map-card.banned { opacity: 0.45; }
+.map-card.banned .map-bg { filter: grayscale(1); opacity: 0.25; }
+.map-card.banned::after {
+  content: 'BANNED'; position: absolute; inset: 0; z-index: 3;
+  display: grid; place-items: center;
+  color: #ff4655; font-weight: 900; font-size: 1.1rem; letter-spacing: 2px;
+  background: rgba(255,70,85,0.08);
+}
+.map-card.picked { border-color: #00ff66; }
+.map-card.picked::after {
+  content: 'PICKED'; position: absolute; top: 8px; right: 8px; z-index: 3;
+  background: #00ff66; color: #000; font-weight: 900; font-size: 0.7rem;
+  padding: 3px 8px; border-radius: 6px; letter-spacing: 1px;
+}
+.map-card.decider { border-color: #f5a623; }
+.map-card.decider::after {
+  content: 'DECIDER'; position: absolute; top: 8px; right: 8px; z-index: 3;
+  background: #f5a623; color: #000; font-weight: 900; font-size: 0.7rem;
+  padding: 3px 8px; border-radius: 6px; letter-spacing: 1px;
+}
+.map-tag-team { position: absolute; bottom: 38px; left: 12px; z-index: 3; font-size: 0.7rem; color: rgba(255,255,255,0.6); font-weight: 600; }
+
+/* Istoric pași */
+.veto-log { background: rgba(20,20,31,0.6); border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 18px 22px; }
+.veto-log h3 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; color: #888; margin-bottom: 14px; font-weight: 800; }
+.log-item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 0.9rem; }
+.log-item:last-child { border-bottom: none; }
+.log-badge { font-size: 0.7rem; font-weight: 800; padding: 2px 8px; border-radius: 5px; text-transform: uppercase; }
+.log-badge.ban { background: rgba(255,70,85,0.15); color: #ff4655; }
+.log-badge.pick { background: rgba(0,255,102,0.15); color: #00ff66; }
+.log-badge.decider { background: rgba(245,166,35,0.15); color: #f5a623; }
+.log-map { color: white; font-weight: 700; }
+.log-team { color: #888; margin-left: auto; font-size: 0.8rem; }
+
+.veto-complete {
+  text-align: center; padding: 24px;
+  background: rgba(0,255,102,0.06); border: 1px solid rgba(0,255,102,0.2);
+  border-radius: 14px; margin-bottom: 24px;
+}
+.veto-complete .vc-title { font-size: 1.3rem; font-weight: 900; color: #00ff66; margin-bottom: 6px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="veto-wrap">
+  <div class="veto-head">
+    <div class="veto-title">Veto de Hărți</div>
+    <div class="veto-sub">Procedura Bo3 — Ban, Ban, Pick, Pick, Ban, Ban → harta rămasă e decider</div>
+  </div>
+
+  <!-- Echipele -->
+  <div class="teams-row">
+    <div class="team-box" id="teamBox1">
+      <div class="team-logo">{{ match.team1.tag[0] if match.team1 and match.team1.tag else '?' }}</div>
+      <div class="team-nm">{{ match.team1.name if match.team1 else 'TBD' }}</div>
+    </div>
+    <div class="vs-badge">VS</div>
+    <div class="team-box right" id="teamBox2">
+      <div class="team-logo">{{ match.team2.tag[0] if match.team2 and match.team2.tag else '?' }}</div>
+      <div class="team-nm">{{ match.team2.name if match.team2 else 'TBD' }}</div>
+    </div>
+  </div>
+
+  <!-- Bara de status (cine e la rând) -->
+  <div class="turn-bar" id="turnBar">
+    <span class="turn-dot" id="turnDot"></span>
+    <span class="turn-text" id="turnText">Se încarcă...</span>
+    <span class="turn-timer" id="turnTimer"></span>
+  </div>
+
+  <!-- Mesaj de final -->
+  <div class="veto-complete" id="vetoComplete" style="display:none;">
+    <div class="vc-title">✅ Veto încheiat!</div>
+    <div style="color:#aaa;">Hărțile au fost stabilite. Mult succes!</div>
+  </div>
+
+  <!-- Grid hărți -->
+  <div class="maps-grid" id="mapsGrid"></div>
+
+  <!-- Istoric -->
+  <div class="veto-log">
+    <h3>Istoric veto</h3>
+    <div id="vetoLog"><div style="color:#666;font-size:0.85rem;">Nicio acțiune încă.</div></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
+<script>
+(function() {
+  const MATCH_ID = {{ match.id }};
+  const MY_TEAM_ID = {{ my_team_id if my_team_id else 'null' }};
+  const IS_CAPTAIN = {{ 'true' if is_captain else 'false' }};
+  const TEAM1_ID = {{ match.team1_id if match.team1_id else 'null' }};
+  const TEAM1_NAME = {{ (match.team1.name if match.team1 else 'Echipa 1') | tojson }};
+  const TEAM2_NAME = {{ (match.team2.name if match.team2 else 'Echipa 2') | tojson }};
+  const CSRF_TOKEN = "{{ csrf_token() }}";
+
+  let state = {{ veto_state | tojson }};
+
+  // ── Timer ───────────────────────────────────────────────────────────
+  const TURN_SECONDS = 30;          // timp per acțiune
+  let timerValue = TURN_SECONDS;
+  let timerInterval = null;
+  let lastStepCount = -1;           // detectează când se schimbă pasul
+
+  const socket = io();
+  socket.on('connect', () => socket.emit('joinVeto', MATCH_ID));
+  socket.on('vetoUpdate', (newState) => { state = newState; render(); });
+
+  function stopTimer() {
+    if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+  }
+
+  function startTimer() {
+    stopTimer();
+    timerValue = TURN_SECONDS;
+    updateTimerDisplay();
+    timerInterval = setInterval(() => {
+      timerValue--;
+      updateTimerDisplay();
+      if (timerValue <= 0) {
+        stopTimer();
+        handleTimeout();
+      }
+    }, 1000);
+  }
+
+  function updateTimerDisplay() {
+    const t = document.getElementById('turnTimer');
+    if (state.complete) { t.textContent = ''; return; }
+    t.textContent = `0:${String(Math.max(0, timerValue)).padStart(2, '0')}`;
+    t.classList.toggle('urgent', timerValue <= 10);
+  }
+
+  async function handleTimeout() {
+    // Doar un singur client trebuie să declanșeze timeout-ul: îl lăsăm pe
+    // cel a cărui echipă e la rând (sau adminul). Ceilalți așteaptă SocketIO.
+    const myTurn = (state.current_team_id === MY_TEAM_ID);
+    if (!IS_CAPTAIN && !{{ 'true' if current_user.is_admin else 'false' }}) return;
+    if (!myTurn && !{{ 'true' if current_user.is_admin else 'false' }}) return;
+    try {
+      const fd = new FormData();
+      fd.append('csrf_token', CSRF_TOKEN);
+      const res = await fetch(`/turnee/meci/${MATCH_ID}/veto/timeout`, { method: 'POST', body: fd });
+      const data = await res.json();
+      if (data.state) { state = data.state; render(); }
+    } catch (e) { /* SocketIO va aduce starea oricum */ }
+  }
+
+  function teamName(id) {
+    if (id === TEAM1_ID) return TEAM1_NAME;
+    return TEAM2_NAME;
+  }
+
+  function render() {
+    renderTurn();
+    renderMaps();
+    renderLog();
+    renderTeamHighlight();
+
+    // Gestionăm timer-ul: repornit când se schimbă pasul, oprit la final
+    const currentSteps = state.steps.length;
+    if (state.complete) {
+      stopTimer();
+      updateTimerDisplay();
+    } else if (currentSteps !== lastStepCount) {
+      lastStepCount = currentSteps;
+      startTimer();
+    }
+  }
+
+  function renderTurn() {
+    const bar = document.getElementById('turnBar');
+    const dot = document.getElementById('turnDot');
+    const text = document.getElementById('turnText');
+    const complete = document.getElementById('vetoComplete');
+
+    if (state.complete) {
+      bar.style.display = 'none';
+      complete.style.display = 'block';
+      return;
+    }
+    bar.style.display = 'flex';
+    complete.style.display = 'none';
+
+    const actionLabel = state.current_action === 'ban' ? 'BANEAZĂ' : 'ALEGE';
+    const actionClass = state.current_action;
+    const tName = teamName(state.current_team_id);
+    const myTurn = (state.current_team_id === MY_TEAM_ID);
+
+    if (myTurn && IS_CAPTAIN) {
+      dot.style.background = '#00ff66';
+      dot.style.boxShadow = '0 0 12px #00ff66';
+      text.innerHTML = `Rândul tău — <span class="turn-action ${actionClass}">${actionLabel}</span> o hartă`;
+    } else {
+      dot.style.background = '#888';
+      dot.style.boxShadow = 'none';
+      text.innerHTML = `Rândul echipei <strong>${tName}</strong> — <span class="turn-action ${actionClass}">${actionLabel}</span>`;
+    }
+  }
+
+  function renderTeamHighlight() {
+    const b1 = document.getElementById('teamBox1');
+    const b2 = document.getElementById('teamBox2');
+    b1.classList.toggle('active', !state.complete && state.current_team_id === TEAM1_ID);
+    b2.classList.toggle('active', !state.complete && state.current_team_id === TEAM2_ID);
+  }
+
+  function renderMaps() {
+    const grid = document.getElementById('mapsGrid');
+    grid.innerHTML = '';
+
+    const stepByMap = {};
+    state.steps.forEach(s => { stepByMap[s.map] = s; });
+
+    state.pool.forEach(mapName => {
+      const card = document.createElement('div');
+      card.className = 'map-card';
+      const step = stepByMap[mapName];
+
+      const bg = document.createElement('div');
+      bg.className = 'map-bg';
+      grid.appendChild(card);
+
+      if (step) {
+        if (step.action === 'ban') card.classList.add('banned');
+        else if (step.action === 'pick') card.classList.add('picked');
+        else if (step.action === 'decider') card.classList.add('decider');
+
+        if (step.team_id && step.action !== 'decider') {
+          const tag = document.createElement('div');
+          tag.className = 'map-tag-team';
+          tag.textContent = teamName(step.team_id);
+          card.appendChild(tag);
+        }
+      } else {
+        // Hartă disponibilă
+        const myTurn = (state.current_team_id === MY_TEAM_ID);
+        if (!state.complete && IS_CAPTAIN && myTurn) {
+          card.classList.add('available');
+          card.onclick = () => sendAction(mapName);
+        }
+      }
+
+      const label = document.createElement('div');
+      label.className = 'map-label';
+      label.textContent = mapName;
+
+      card.appendChild(bg);
+      card.appendChild(label);
+    });
+  }
+
+  function renderLog() {
+    const log = document.getElementById('vetoLog');
+    if (!state.steps.length) {
+      log.innerHTML = '<div style="color:#666;font-size:0.85rem;">Nicio acțiune încă.</div>';
+      return;
+    }
+    log.innerHTML = '';
+    state.steps.forEach(s => {
+      const item = document.createElement('div');
+      item.className = 'log-item';
+      const actionRo = s.action === 'ban' ? 'BAN' : (s.action === 'pick' ? 'PICK' : 'DECIDER');
+      item.innerHTML = `
+        <span class="log-badge ${s.action}">${actionRo}</span>
+        <span class="log-map">${s.map}</span>
+        ${s.team_id ? `<span class="log-team">${teamName(s.team_id)}</span>` : '<span class="log-team">automat</span>'}
+      `;
+      log.appendChild(item);
+    });
+  }
+
+  async function sendAction(mapName) {
+    try {
+      const fd = new FormData();
+      fd.append('map_name', mapName);
+      fd.append('csrf_token', CSRF_TOKEN);
+      const res = await fetch(`/turnee/meci/${MATCH_ID}/veto/actiune`, { method: 'POST', body: fd });
+      const data = await res.json();
+      if (data.error) {
+        alert(data.error);
+      } else if (data.state) {
+        state = data.state;
+        render();
+      }
+    } catch (e) {
+      alert('Eroare de conexiune. Încearcă din nou.');
+    }
+  }
+
+  render();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+{% block title %}Scrim Finder - Meciuri Amicale{% endblock %}
+
+{% block content %}
+<div class="scrim-wrap">
+
+  <!-- HERO -->
+  <div class="scrim-hero">
+    <div class="scrim-hero-bg"></div>
+    <div class="scrim-hero-content">
+      <div>
+        <div class="scrim-eyebrow"><i class="fa-solid fa-khanda"></i> Scrim Finder</div>
+        <h1 class="scrim-title">Găsește adversari<br><span>pe măsură</span></h1>
+        <p class="scrim-sub">Postează un anunț sau acceptă o provocare pentru meciuri de antrenament amicale.</p>
+      </div>
+      {% if current_user.is_authenticated and my_team_ids %}
+        <button class="scrim-post-btn" onclick="document.getElementById('post-scrim-modal').style.display='flex'">
+          <i class="fa-solid fa-plus"></i> Postează Anunț
+        </button>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- SCRIMS-URILE MELE -->
+  {% if my_scrims %}
+  <div class="scrim-section">
+    <h2 class="scrim-section-title"><i class="fa-solid fa-user-group" style="color: var(--cyan);"></i> Scrims-urile mele</h2>
+    <div class="scrim-grid">
+      {% for scrim in my_scrims %}
+      {% set g = games.get(scrim.game, {}) %}
+      <div class="scrim-card" style="--gc: {{ g.color or '#00e5ff' }};">
+        <div class="scrim-card-head">
+          <img src="{{ url_for('static', filename='team_pics/' + scrim.team.logo_file) }}" class="scrim-team-logo" onerror="this.style.display='none'">
+          <div>
+            <div class="scrim-team-name"><span class="scrim-tag">{{ scrim.team.tag }}</span> {{ scrim.team.name }}</div>
+            <div class="scrim-game-label"><i class="{{ g.icon or 'fa-solid fa-gamepad' }}"></i> {{ g.name or scrim.game }}</div>
+          </div>
+          <span class="scrim-status scrim-status-{{ scrim.status }}">
+            {% if scrim.status == 'open' %}Deschis{% elif scrim.status == 'accepted' %}Acceptat{% else %}{{ scrim.status }}{% endif %}
+          </span>
+        </div>
+        <div class="scrim-meta">
+          <div><i class="fa-solid fa-signal"></i> {{ scrim.rank_level }}</div>
+          {% if scrim.time_scheduled %}<div><i class="fa-solid fa-clock"></i> {{ scrim.time_scheduled.strftime('%d %b, %H:%M') }}</div>{% endif %}
+        </div>
+        {% if scrim.team_id in my_team_ids and scrim.status in ['open', 'accepted'] %}
+        <form action="{{ url_for('scrims.cancel', id=scrim.id) }}" method="POST" style="margin: 12px 0 0;" onsubmit="return confirm('Sigur anulezi acest scrim?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="scrim-btn scrim-btn-cancel"><i class="fa-solid fa-xmark"></i> Anulează</button>
+        </form>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- FILTRE -->
+  <div class="scrim-filters">
+    <form method="GET" action="{{ url_for('scrims.index') }}" class="scrim-filter-form">
+      <select name="game" onchange="this.form.submit()" class="scrim-select">
+        <option value="">Toate jocurile</option>
+        {% for key, val in games.items() %}
+          <option value="{{ key }}" {% if game_filter == key %}selected{% endif %}>{{ val.name }}</option>
+        {% endfor %}
+      </select>
+      <select name="rank" onchange="this.form.submit()" class="scrim-select">
+        <option value="">Toate nivelurile</option>
+        {% for r in rank_levels %}
+          <option value="{{ r }}" {% if rank_filter == r %}selected{% endif %}>{{ r }}</option>
+        {% endfor %}
+      </select>
+      {% if game_filter or rank_filter %}
+        <a href="{{ url_for('scrims.index') }}" class="scrim-clear"><i class="fa-solid fa-xmark"></i> Resetează</a>
+      {% endif %}
+    </form>
+  </div>
+
+  <!-- SCRIMS DESCHISE -->
+  <div class="scrim-grid">
+    {% for scrim in scrims %}
+      {% set g = games.get(scrim.game, {}) %}
+      <div class="scrim-card" style="--gc: {{ g.color or '#00e5ff' }};">
+        <div class="scrim-glow"></div>
+        <div class="scrim-card-head">
+          <img src="{{ url_for('static', filename='team_pics/' + scrim.team.logo_file) }}" class="scrim-team-logo" onerror="this.style.display='none'">
+          <div style="flex:1; min-width:0;">
+            <div class="scrim-team-name"><span class="scrim-tag">{{ scrim.team.tag }}</span> {{ scrim.team.name }}</div>
+            <div class="scrim-game-label"><i class="{{ g.icon or 'fa-solid fa-gamepad' }}"></i> {{ g.name or scrim.game }}</div>
+          </div>
+        </div>
+        <div class="scrim-meta">
+          <div><i class="fa-solid fa-signal"></i> {{ scrim.rank_level }}</div>
+          {% if scrim.time_scheduled %}
+            <div><i class="fa-solid fa-clock"></i> {{ scrim.time_scheduled.strftime('%d %b, %H:%M') }}</div>
+          {% else %}
+            <div style="color: var(--text3);"><i class="fa-solid fa-clock"></i> Flexibil</div>
+          {% endif %}
+        </div>
+
+        {% if current_user.is_authenticated and my_team_ids %}
+          {% if scrim.team_id in my_team_ids %}
+            <button class="scrim-btn scrim-btn-own" disabled><i class="fa-solid fa-circle-info"></i> Anunțul tău</button>
+          {% else %}
+            <form action="{{ url_for('scrims.accept', id=scrim.id) }}" method="POST" style="margin: 12px 0 0;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="my_team_id" value="{{ my_team_ids[0] }}">
+              <button class="scrim-btn scrim-btn-accept"><i class="fa-solid fa-handshake"></i> Acceptă Scrim</button>
+            </form>
+          {% endif %}
+        {% elif current_user.is_authenticated %}
+          <p class="scrim-hint">Trebuie să fii liderul unei echipe pentru a accepta.</p>
+        {% else %}
+          <a href="{{ url_for('auth.login') }}" class="scrim-btn scrim-btn-accept" style="text-decoration:none;">Conectează-te</a>
+        {% endif %}
+      </div>
+    {% else %}
+      <div class="scrim-empty">
+        <div style="font-size: 44px; opacity: 0.4;">🦗</div>
+        <h3>{% if game_filter or rank_filter %}Niciun scrim cu aceste filtre{% else %}Niciun anunț activ{% endif %}</h3>
+        <p>{% if game_filter or rank_filter %}Încearcă alte filtre sau resetează-le.{% else %}Fii primul care postează un anunț de scrim!{% endif %}</p>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- MODAL POSTARE -->
+{% if current_user.is_authenticated and my_team_ids %}
+<div id="post-scrim-modal" class="scrim-modal">
+  <div class="scrim-modal-box">
+    <button onclick="document.getElementById('post-scrim-modal').style.display='none'" class="scrim-modal-close">&times;</button>
+    <h2 class="scrim-modal-title">Postează Anunț Scrim</h2>
+    <form action="{{ url_for('scrims.create') }}" method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="scrim-label">Echipa ta</label>
+      <select name="team_id" class="scrim-input" required>
+        {% for team in current_user.teams_owned %}
+          <option value="{{ team.id }}">{{ team.name }} ({{ team.tag }})</option>
+        {% endfor %}
+      </select>
+      <label class="scrim-label">Joc</label>
+      <select name="game" class="scrim-input" required>
+        {% for key, val in games.items() %}
+          <option value="{{ key }}">{{ val.name }}</option>
+        {% endfor %}
+      </select>
+      <label class="scrim-label">Nivel căutat (opțional)</label>
+      <input type="text" name="rank_level" class="scrim-input" placeholder="ex. Radiant, Diamond+, Orice nivel">
+      <label class="scrim-label">Data și ora (opțional)</label>
+      <input type="datetime-local" name="time_scheduled" class="scrim-input">
+      <button type="submit" class="scrim-btn scrim-btn-accept" style="margin-top: 20px;">Postează Anunțul</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<style>
+.scrim-wrap { max-width: 1100px; margin: 0 auto; padding: 30px 20px 80px; }
+
+/* HERO */
+.scrim-hero { position: relative; border-radius: 28px; overflow: hidden; margin-bottom: 32px; border: 1px solid rgba(255,255,255,0.06); }
+.scrim-hero-bg { position: absolute; inset: 0; background: radial-gradient(circle at 12% 20%, rgba(0,229,255,0.18), transparent 45%), radial-gradient(circle at 88% 85%, rgba(255,70,85,0.13), transparent 50%), linear-gradient(135deg, #0d0d18, #12121f); }
+.scrim-hero-content { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 42px 40px; flex-wrap: wrap; }
+.scrim-eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 2px; color: var(--cyan); margin-bottom: 14px; }
+.scrim-title { font-size: 42px; font-weight: 900; line-height: 1.05; margin: 0; color: #fff; letter-spacing: -1px; }
+.scrim-title span { background: linear-gradient(135deg, var(--cyan), #ff4655); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.scrim-sub { color: var(--text3); font-size: 15px; margin: 14px 0 0; max-width: 400px; line-height: 1.6; }
+.scrim-post-btn { background: linear-gradient(135deg, var(--cyan), #0077ff); color: #000; font-weight: 800; padding: 14px 26px; border-radius: 14px; border: none; cursor: pointer; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 8px 24px rgba(0,229,255,0.3); white-space: nowrap; }
+
+/* SECTIONS */
+.scrim-section { margin-bottom: 32px; }
+.scrim-section-title { font-size: 16px; font-weight: 800; color: #fff; text-transform: uppercase; letter-spacing: 1px; margin: 0 0 16px; display: flex; align-items: center; gap: 10px; }
+
+/* FILTERS */
+.scrim-filters { margin-bottom: 20px; }
+.scrim-filter-form { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.scrim-select { padding: 10px 16px; background: rgba(15,15,22,0.8); border: 1px solid rgba(255,255,255,0.1); color: #fff; border-radius: 12px; font-size: 13px; cursor: pointer; outline: none; }
+.scrim-select:focus { border-color: var(--cyan); }
+.scrim-clear { color: #f87171; font-size: 13px; text-decoration: none; font-weight: 700; }
+
+/* GRID + CARDS */
+.scrim-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
+.scrim-card { position: relative; overflow: hidden; background: rgba(15,15,22,0.6); border: 1px solid rgba(255,255,255,0.06); border-radius: 20px; padding: 22px; transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s; }
+.scrim-card:hover { transform: translateY(-5px); border-color: color-mix(in srgb, var(--gc) 45%, transparent); box-shadow: 0 16px 44px rgba(0,0,0,0.55), 0 0 26px color-mix(in srgb, var(--gc) 18%, transparent); }
+.scrim-glow { position: absolute; top: -50px; right: -50px; width: 150px; height: 150px; background: var(--gc); opacity: 0.1; filter: blur(45px); border-radius: 50%; pointer-events: none; }
+.scrim-card-head { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+.scrim-team-logo { width: 48px; height: 48px; border-radius: 12px; object-fit: cover; border: 1px solid rgba(255,255,255,0.1); flex-shrink: 0; }
+.scrim-team-name { font-size: 15px; font-weight: 800; color: #fff; }
+.scrim-tag { background: color-mix(in srgb, var(--gc) 18%, #000); color: var(--gc); padding: 2px 7px; border-radius: 5px; font-size: 11px; margin-right: 4px; }
+.scrim-game-label { font-size: 12px; color: var(--gc); margin-top: 3px; font-weight: 700; }
+.scrim-status { font-size: 10px; font-weight: 800; padding: 4px 10px; border-radius: 100px; text-transform: uppercase; white-space: nowrap; }
+.scrim-status-open { background: rgba(16,185,129,0.12); color: #10b981; border: 1px solid rgba(16,185,129,0.3); }
+.scrim-status-accepted { background: rgba(0,229,255,0.12); color: var(--cyan); border: 1px solid rgba(0,229,255,0.3); }
+.scrim-meta { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--text2); }
+.scrim-meta div { display: flex; align-items: center; gap: 6px; }
+.scrim-meta i { color: var(--text3); font-size: 12px; }
+
+.scrim-btn { width: 100%; padding: 11px; border-radius: 12px; font-weight: 800; font-size: 13px; cursor: pointer; border: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s; text-transform: uppercase; }
+.scrim-btn-accept { background: linear-gradient(135deg, var(--cyan), #0077ff); color: #000; }
+.scrim-btn-accept:hover { filter: brightness(1.1); }
+.scrim-btn-own { background: rgba(255,255,255,0.05); color: var(--text3); cursor: default; }
+.scrim-btn-cancel { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: #f87171; }
+.scrim-btn-cancel:hover { background: rgba(239,68,68,0.2); }
+.scrim-hint { color: #f87171; font-size: 12px; text-align: center; margin: 12px 0 0; }
+
+.scrim-empty { grid-column: 1 / -1; text-align: center; padding: 60px 20px; background: rgba(15,15,22,0.5); border: 1px dashed rgba(255,255,255,0.1); border-radius: 22px; }
+.scrim-empty h3 { color: #fff; font-weight: 800; margin: 16px 0 8px; }
+.scrim-empty p { color: var(--text3); font-size: 14px; margin: 0; }
+
+/* MODAL */
+.scrim-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(8px); z-index: 10000; justify-content: center; align-items: center; padding: 20px; }
+.scrim-modal-box { background: #12121f; width: 100%; max-width: 420px; padding: 30px; border-radius: 22px; border: 1px solid rgba(255,255,255,0.1); position: relative; }
+.scrim-modal-close { position: absolute; top: 18px; right: 18px; background: none; border: none; color: var(--text3); cursor: pointer; font-size: 24px; }
+.scrim-modal-title { margin: 0 0 22px; font-weight: 900; color: #fff; font-size: 22px; }
+.scrim-label { display: block; margin: 14px 0 6px; color: var(--text3); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; font-weight: 800; }
+.scrim-input { width: 100%; background: rgba(0,0,0,0.4); color: #fff; border: 1px solid rgba(255,255,255,0.1); padding: 12px 14px; border-radius: 12px; font-size: 14px; outline: none; }
+.scrim-input:focus { border-color: var(--cyan); }
+
+@media (max-width: 540px) {
+  .scrim-grid { grid-template-columns: 1fr; }
+  .scrim-title { font-size: 32px; }
+}
+</style>
+{% endblock %}
